@@ -1,6 +1,6 @@
-import { formatAmount } from "@/lib/formatters"
 "use client"
 
+import { formatAmount } from "@/lib/formatters"
 import { Shield, CircleAlert } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { NIGERIAN_BANKS } from "../banks"

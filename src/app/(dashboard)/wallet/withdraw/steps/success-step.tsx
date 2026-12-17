@@ -1,6 +1,6 @@
-import { formatAmount } from "@/lib/formatters"
 "use client"
 
+import { formatAmount } from "@/lib/formatters"
 import { CircleCheck, ExternalLink } from "lucide-react"
 import { ButtonLink } from "@/components/ui/button"
 import { NIGERIAN_BANKS } from "../banks"

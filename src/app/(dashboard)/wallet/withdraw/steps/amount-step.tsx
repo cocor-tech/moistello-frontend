@@ -1,6 +1,6 @@
-import { formatBalance } from "@/lib/formatters"
 "use client"
 
+import { formatBalance } from "@/lib/formatters"
 import { Landmark, CircleAlert } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
