@@ -102,7 +102,7 @@ export default function ServiceUnavailable() {
           {submitted ? (
             <div className="flex items-center gap-3 text-emerald-400">
               <CheckCircle className="h-5 w-5" />
-              <p>Support request submitted. We'll look into it shortly.</p>
+              <p>Support request submitted. We&apos;ll look into it shortly.</p>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
