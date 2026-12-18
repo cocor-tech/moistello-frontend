@@ -9,7 +9,7 @@ import { DollarSign, CircleAlert } from "lucide-react";
 export default function ContributionsPage() {
   const [isLoading] = useState(false);
   const [isError, setIsError] = useState(false);
-  const [contributions, setContributions] = useState<unknown[]>([]);
+  const [contributions] = useState<unknown[]>([]);
 
   if (isLoading) {
     return (

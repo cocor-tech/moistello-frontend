@@ -39,7 +39,7 @@ const RecentActivityWidget = dynamic(
 )
 
 export function DashboardContent() {
-  const [contributionPeriod, setContributionPeriod] = useState<'week' | 'month' | 'all'>('month')
+  const [contributionPeriod] = useState<'week' | 'month' | 'all'>('month')
 
   const circlesQuery = useQuery({
     queryKey: ['dashboard', 'circles'],
