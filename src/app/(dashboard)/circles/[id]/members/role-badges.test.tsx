@@ -49,6 +49,7 @@ vi.mock("@/hooks/use-auth", () => ({
 vi.mock("@/hooks/use-circles", () => ({
   useCircleMembers: () => mockUseCircleMembers(),
   useCircle: () => mockUseCircle(),
+  useCircleRounds: () => ({ data: [] }),
 }))
 
 vi.mock("@/stores/ui-store", () => ({

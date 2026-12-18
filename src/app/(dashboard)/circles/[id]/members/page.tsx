@@ -22,10 +22,7 @@ export default function CircleMembersPage() {
   const { user } = useAuth()
   const { data: circle, isLoading: circleLoading } = useCircle(circleId)
   const { data: members = [], isLoading: membersLoading, isError } = useCircleMembers(circleId)
-
-  // Safely invoke useCircleRounds in case test environments mock use-circles without it
-  const roundsQuery = typeof useCircleRounds === "function" ? useCircleRounds(circleId) : undefined
-  const rounds = roundsQuery?.data ?? []
+  const { data: rounds } = useCircleRounds(circleId)
 
   const contributionsMap = useMemo(() => buildContributionMap(rounds), [rounds])
 
