@@ -9,7 +9,6 @@ import {
   ja,
   ko,
   zhCN,
-  zhTW,
   ru,
   ar,
   hi,
