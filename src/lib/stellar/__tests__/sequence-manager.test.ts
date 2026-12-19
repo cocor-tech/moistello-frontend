@@ -1,6 +1,8 @@
-import { describe, it, expect, vi, beforeEach } from "vitest"
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import { SequenceManager } from "../sequence-manager"
 import { IndexerReconciler } from "../indexer-reconciler"
+
+type PrivateSequenceManager = SequenceManager & { refresh: () => Promise<void> }
 
 describe("SequenceManager — sequence gap detection (#364)", () => {
   beforeEach(() => {
@@ -27,7 +29,7 @@ describe("SequenceManager — sequence gap detection (#364)", () => {
 
   it("detects drift: refreshes when last sync is older than 30 s", async () => {
     const mgr = new SequenceManager()
-    const refreshSpy = vi.spyOn(mgr as any, "refresh")
+    const refreshSpy = vi.spyOn(mgr as unknown as PrivateSequenceManager, "refresh")
 
     await mgr.nextSequence() // triggers first refresh (next === null)
     expect(refreshSpy).toHaveBeenCalledTimes(1)
@@ -45,7 +47,7 @@ describe("SequenceManager — sequence gap detection (#364)", () => {
 
   it("reset() prevents a stale-drift refresh on the very next call", async () => {
     const mgr = new SequenceManager()
-    const refreshSpy = vi.spyOn(mgr as any, "refresh")
+    const refreshSpy = vi.spyOn(mgr as unknown as PrivateSequenceManager, "refresh")
 
     await mgr.nextSequence()          // first refresh
     vi.advanceTimersByTime(40_000)    // drift window exceeded
