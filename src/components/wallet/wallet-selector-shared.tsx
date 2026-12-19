@@ -1,6 +1,5 @@
 "use client"
 
-import { useState } from "react"
 import { LoaderCircle, CircleAlert, QrCode, Shield, Usb, WifiOff, X } from "lucide-react"
 import { cn } from "@/lib/cn"
 import dynamic from "next/dynamic"
