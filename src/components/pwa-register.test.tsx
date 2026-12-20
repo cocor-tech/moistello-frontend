@@ -1,7 +1,7 @@
 import React from "react"
 import { render } from "@testing-library/react"
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
-import { PwaRegister } from "./pwa-register"
+import { PwaRegister, serviceWorkerUrl } from "./pwa-register"
 
 describe("PwaRegister", () => {
   let mockServiceWorkerRegister: ReturnType<typeof vi.fn>
@@ -35,8 +35,16 @@ describe("PwaRegister", () => {
 
     // Wait for async registration
     await vi.waitFor(() => {
-      expect(mockServiceWorkerRegister).toHaveBeenCalledWith("/sw.js")
+      expect(mockServiceWorkerRegister).toHaveBeenCalledWith(serviceWorkerUrl(), {
+        updateViaCache: "none",
+      })
     })
+  })
+
+  it("versions the worker URL with the release id so a deploy invalidates caches", () => {
+    expect(serviceWorkerUrl("abc123")).toBe("/sw.js?v=abc123")
+    expect(serviceWorkerUrl("a b&c")).toBe("/sw.js?v=a%20b%26c")
+    expect(serviceWorkerUrl("")).toBe("/sw.js")
   })
 
   it("sets up periodic update interval for service worker", async () => {
