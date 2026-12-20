@@ -54,7 +54,7 @@ export function AmountStep({
               placeholder="0.00"
               autoFocus
               aria-label={`Amount to withdraw in ${asset}`}
-              className="flex-1 bg-transparent text-3xl font-bold font-heading text-foreground border-none outline-none placeholder:text-muted-foreground/30 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+              className="flex-1 rounded-md bg-transparent text-3xl font-bold font-heading text-foreground border-none outline-none focus-visible:ring-2 focus-visible:ring-aurora-violet/60 placeholder:text-muted-foreground/30 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
             />
           </div>
           {selectedWalletData && (
