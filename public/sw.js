@@ -95,7 +95,7 @@ async function cacheFirstStatic(request) {
     return response
   } catch (err) {
     swLog('Fetch failed, returning offline page:', err)
-    return caches.match('/') || new Response('Offline - please check your connection', {
+    return (await caches.match('/')) || new Response('Offline - please check your connection', {
       status: 503,
       statusText: 'Service Unavailable',
       headers: new Headers({
@@ -125,7 +125,7 @@ async function networkFirst(request) {
       return cached
     }
     // Serve offline fallback page for navigation requests
-    return caches.match('/offline') || new Response('Offline - content not available', {
+    return (await caches.match('/offline')) || new Response('Offline - content not available', {
       status: 503,
       statusText: 'Service Unavailable',
       headers: new Headers({

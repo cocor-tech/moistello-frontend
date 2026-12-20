@@ -20,13 +20,15 @@ MoiScore is calculated from four factors:
 
 ## Score Tiers
 
-| Score | Tier | Benefits |
-|---|---|---|
-| 0–200 | **Bronze** | Basic access, join public circles |
-| 201–400 | **Silver** | Higher circle limits |
-| 401–600 | **Gold** | Join higher-value circles, priority support |
-| 601–800 | **Platinum** | Featured member, access to exclusive circles |
-| 801–1000 | **Diamond** | Maximum limits, top trust tier |
+Each tier's upper bound is inclusive: a score of exactly 200 is still Bronze, and 201 is Silver. The tier card on your Reputation page uses these same boundaries (`src/lib/reputation/tiers.ts`).
+
+| Score | Tier | Circle size you can create | Max contribution | Collateral | Extra |
+|---|---|---|---|---|---|
+| 0–200 | **Bronze** | up to 5 members | 100 USDC | 10% | — |
+| 201–400 | **Silver** | up to 10 members | 500 USDC | 5% | — |
+| 401–600 | **Gold** | up to 20 members | 2,000 USDC | 3% | Access to auction payouts |
+| 601–800 | **Platinum** | up to 50 members | 10,000 USDC | 1% | Vote payout priority |
+| 801–1000 | **Diamond** | up to 100 members | 50,000 USDC | 0% | Governance proposal rights, early feature access |
 
 ## How to Improve Your Score
 
