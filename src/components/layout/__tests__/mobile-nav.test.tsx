@@ -11,6 +11,7 @@ const translations: Record<string, string> = {
   "nav.circles": "Circles",
   "nav.communities": "Communities",
   "nav.profile": "Profile",
+  "a11y.mobileDashboardNav": "Mobile dashboard navigation",
 }
 
 vi.mock("next/navigation", () => ({

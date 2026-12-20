@@ -57,7 +57,7 @@ export function PublicLayout({ children }: PublicLayoutProps) {
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-card focus:px-4 focus:py-2 focus:text-foreground"
       >
-        Skip to main content
+        {t("a11y.skipToContent")}
       </a>
       {/* ════════════════ FLOATING HEADER ════════════════ */}
       <header
@@ -83,7 +83,7 @@ export function PublicLayout({ children }: PublicLayoutProps) {
           </Link>
 
           {/* Center: Desktop nav */}
-          <nav className="hidden md:flex items-center gap-1" aria-label="Primary navigation">
+          <nav className="hidden md:flex items-center gap-1" aria-label={t("a11y.primaryNav")}>
             {navItems.map((item) => (
               <Link
                 key={item.href}
@@ -107,7 +107,7 @@ export function PublicLayout({ children }: PublicLayoutProps) {
                 "text-muted-foreground transition-all duration-300",
                 "hover:text-foreground hover:glass-whisper",
               )}
-              aria-label={menuOpen ? "Close menu" : "Open menu"}
+              aria-label={menuOpen ? t("a11y.closeMenu") : t("a11y.openMenu")}
               aria-expanded={menuOpen}
               aria-controls="mobile-public-navigation"
             >
@@ -139,7 +139,7 @@ export function PublicLayout({ children }: PublicLayoutProps) {
               ref={mobileMenuRef}
               role="dialog"
               aria-modal="true"
-              aria-label="Mobile navigation"
+              aria-label={t("a11y.mobileNav")}
               tabIndex={-1}
               initial={{ x: "100%" }}
               animate={{ x: 0 }}
@@ -164,14 +164,14 @@ export function PublicLayout({ children }: PublicLayoutProps) {
                     type="button"
                     onClick={closeMenu}
                     className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-muted-foreground hover:text-foreground hover:glass-whisper transition-all duration-300"
-                    aria-label="Close menu"
+                    aria-label={t("a11y.closeMenu")}
                   >
                     <X className="h-5 w-5" />
                   </button>
                 </div>
-                <nav className="flex-1 px-3 py-2 space-y-1 overflow-y-auto" aria-label="Mobile navigation">
+                <nav className="flex-1 px-3 py-2 space-y-1 overflow-y-auto" aria-label={t("a11y.mobileNav")}>
                   <p className="px-3 pt-2 pb-2 font-heading text-[10px] tracking-[0.25em] uppercase text-muted-foreground/60">
-                    Navigate
+                    {t("nav.navigate")}
                   </p>
                   {[
                     { label: t("nav.howItWorks"), href: "/how-it-works", icon: <ShieldQuestionMark className="h-[18px] w-[18px]" /> },
@@ -190,7 +190,7 @@ export function PublicLayout({ children }: PublicLayoutProps) {
                     </Link>
                   ))}
                   <p className="px-3 pt-6 pb-2 font-heading text-[10px] tracking-[0.25em] uppercase text-muted-foreground/60">
-                    Legal
+                    {t("nav.legal")}
                   </p>
                   {[
                     { label: t("nav.terms"), href: "/terms", icon: <Scale className="h-[18px] w-[18px]" /> },

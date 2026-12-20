@@ -2,17 +2,26 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import React from "react";
 import { Footer } from "../footer";
+import { LocaleProvider } from "@/lib/locale/context";
+import en from "@/lib/locale/en.json";
+
+const renderFooter = () =>
+  render(
+    <LocaleProvider initialLocale="en" initialDictionary={en}>
+      <Footer />
+    </LocaleProvider>,
+  );
 
 describe("Footer component (#48)", () => {
   it("renders the Moistello logo linking to home", () => {
-    render(<Footer />);
+    renderFooter();
     const logoLink = screen.getByRole("link", { name: /moistello/i });
     expect(logoLink).toBeInTheDocument();
     expect(logoLink).toHaveAttribute("href", "/");
   });
 
   it("renders all required navigation links", () => {
-    render(<Footer />);
+    renderFooter();
     const nav = screen.getByRole("navigation", { name: /footer navigation/i });
     expect(nav).toBeInTheDocument();
 
@@ -35,7 +44,7 @@ describe("Footer component (#48)", () => {
   });
 
   it("renders social links with secure external attributes", () => {
-    render(<Footer />);
+    renderFooter();
     const githubLink = screen.getByRole("link", { name: "GitHub" });
     expect(githubLink).toHaveAttribute("href", "https://github.com/cocor-tech/moistello-frontend");
     expect(githubLink).toHaveAttribute("target", "_blank");
@@ -53,7 +62,7 @@ describe("Footer component (#48)", () => {
   });
 
   it("renders copyright and built on stellar badge", () => {
-    render(<Footer />);
+    renderFooter();
     const currentYear = new Date().getFullYear();
     expect(screen.getByText(new RegExp(`${currentYear} Moistello`, "i"))).toBeInTheDocument();
     expect(screen.getByText(/built on stellar/i)).toBeInTheDocument();

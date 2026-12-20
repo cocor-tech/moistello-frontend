@@ -4,6 +4,8 @@ import React from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { RecentActivityWidget, resolveActivityLink } from '../recent-activity-widget'
 import * as apiClient from '@/lib/api-client'
+import { LocaleProvider } from '@/lib/locale/context'
+import en from '@/lib/locale/en.json'
 
 describe('resolveActivityLink (#500)', () => {
   it('deep-links deposits and contributions to transaction detail view', () => {
@@ -213,9 +215,11 @@ describe('RecentActivityWidget Component (#500)', () => {
     })
 
     render(
-      <QueryClientProvider client={queryClient}>
-        <RecentActivityWidget />
-      </QueryClientProvider>
+      <LocaleProvider initialLocale="en" initialDictionary={en}>
+        <QueryClientProvider client={queryClient}>
+          <RecentActivityWidget />
+        </QueryClientProvider>
+      </LocaleProvider>
     )
 
     await waitFor(() => {

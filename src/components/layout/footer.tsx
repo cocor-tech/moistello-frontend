@@ -95,14 +95,14 @@ export function Footer({ className }: FooterProps) {
               </span>
             </Link>
             <p className="text-xs text-muted-foreground/80 max-w-xs text-center md:text-left">
-              Decentralized rotating savings and credit circles on Stellar.
+              {t("footer.tagline")}
             </p>
           </div>
 
           {/* Navigation Links */}
           <nav
             className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-xs sm:text-sm"
-            aria-label="Footer navigation"
+            aria-label={t("a11y.footerNav")}
           >
             {navLinks.map((link) => (
               <Link
@@ -116,7 +116,7 @@ export function Footer({ className }: FooterProps) {
           </nav>
 
           {/* Social Links */}
-          <div className="flex items-center justify-center gap-4" aria-label="Social links">
+          <div className="flex items-center justify-center gap-4" aria-label={t("a11y.socialLinks")}>
             {socialLinks.map((s) => (
               <a
                 key={s.name}
