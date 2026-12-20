@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useMultiWalletStore } from "@/stores/multi-wallet-store";
 import { useMultiWalletConnection } from "@/hooks/use-multi-wallet";
 import { useOnlineStatus } from "@/hooks/use-online-status";
+import { useWalletEnvironment } from "@/hooks/use-wallet-environment";
 
 interface WalletConnectProps {
   className?: string;
@@ -21,7 +22,15 @@ export function WalletConnect({
   size = "sm",
 }: WalletConnectProps) {
   const isOnline = useOnlineStatus();
-  const { isConnected, address, isConnecting, error } = useMultiWalletConnection();
+  const connection = useMultiWalletConnection();
+  // Wallet state is restored from browser storage/extensions, which the server
+  // cannot see. Render the disconnected markup until mounted so SSR and
+  // hydration agree, then reveal the real connection state.
+  const { hasMounted } = useWalletEnvironment();
+  const isConnected = hasMounted && connection.isConnected;
+  const address = hasMounted ? connection.address : null;
+  const isConnecting = hasMounted && connection.isConnecting;
+  const error = hasMounted ? connection.error : null;
   const connect = useMultiWalletStore((s) => s.connect);
   const [localError, setLocalError] = useState<string | null>(null);
 

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useCallback, useEffect, useMemo } from "react"
+import { useState, useCallback, useEffect, useMemo, useRef } from "react"
 import Link from "next/link"
 import {
   ArrowLeft, Copy, Check,
@@ -13,6 +13,7 @@ import { useUIStore } from "@/stores/ui-store"
 import { copyToClipboard } from "@/lib/clipboard"
 import { cn } from "@/lib/cn"
 import { LiveRegion } from "@/components/shared/live-region"
+import { createLatestRequestTracker, quoteInputKey } from "@/lib/wallet/latest-request"
 
 type DepositStep =
   | "amount"      // 1 — Enter NGN amount, see USDC estimate
@@ -54,6 +55,15 @@ export default function DepositPage() {
 
   const stepIndex = STEPS.indexOf(step)
 
+  // Tag quote requests with the amount they were made for so a slow, older
+  // response cannot overwrite the quote after the user edits the amount.
+  const amountKey = quoteInputKey(amountNgn)
+  const amountKeyRef = useRef(amountKey)
+  const quoteTrackerRef = useRef(createLatestRequestTracker())
+  useEffect(() => {
+    amountKeyRef.current = amountKey
+  }, [amountKey])
+
   // ── 1. Get quote & create payment request ──
   const handleGetQuote = useCallback(async () => {
     const amt = parseFloat(amountNgn)
@@ -61,10 +71,12 @@ export default function DepositPage() {
       addToast({ type: "error", title: "Invalid amount", description: "Minimum deposit is ₦100." })
       return
     }
+    const tag = quoteTrackerRef.current.begin(amountKey)
     setLoading(true)
     setErrMsg("")
     try {
       const res = await post<Record<string, unknown>>("/wallet/deposit/quote", { amountNgn: amt })
+      if (!quoteTrackerRef.current.isCurrent(tag, amountKeyRef.current)) return
       const data = (res?.data ?? res) as Record<string, unknown>
       const qi = (data?.quote ?? data) as unknown as QuoteInfo
       if (!qi?.estimatedUsdc) throw new Error("Failed to get quote")
@@ -81,14 +93,15 @@ export default function DepositPage() {
       setPayment(pi)
       setStep("payin")
     } catch (err) {
+      if (!quoteTrackerRef.current.isCurrent(tag, amountKeyRef.current)) return
       const msg = (err && typeof err === "object" && "message" in err)
         ? (err as { message: string }).message
         : "Failed to initiate deposit"
       setErrMsg(msg)
     } finally {
-      setLoading(false)
+      if (quoteTrackerRef.current.isLatest(tag)) setLoading(false)
     }
-  }, [amountNgn, addToast])
+  }, [amountNgn, amountKey, addToast])
 
   // ── 3. User confirms they sent the bank transfer ──
   const handleConfirmPayin = useCallback(async () => {
