@@ -3,6 +3,7 @@
 import { useMemo, useState, useEffect } from 'react'
 import { TrendingUp, BarChart3 } from 'lucide-react'
 import { formatCurrency } from '@/lib/formatters'
+import { useTranslate } from '@/lib/locale/context'
 import type { Contribution } from '@/types'
 
 interface ContributionHistoryChartProps {
@@ -18,6 +19,7 @@ export function ContributionHistoryChart({
   contributions,
   period = 'month',
 }: ContributionHistoryChartProps) {
+  const { t, locale } = useTranslate()
   const [isClient, setIsClient] = useState(false)
   const [containerWidth, setContainerWidth] = useState(0)
   useEffect(() => { setIsClient(true) }, [])
@@ -51,7 +53,7 @@ export function ContributionHistoryChart({
       const data = map.get(dayStr)
       days.push({
         date: dayStr,
-        label: new Date(dayStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+        label: new Date(dayStr).toLocaleDateString(locale, { month: 'short', day: 'numeric' }),
         amount: data?.amount || 0,
         count: data?.count || 0,
       })
@@ -59,7 +61,7 @@ export function ContributionHistoryChart({
     }
 
     return days
-  }, [contributions, period])
+  }, [contributions, period, locale])
 
   const stats = useMemo(() => {
     const total = chartData.reduce((sum, d) => sum + d.amount, 0)
@@ -73,12 +75,12 @@ export function ContributionHistoryChart({
       <div className="glass rounded-2xl p-5 holo-border">
         <div className="flex items-center gap-2 mb-4">
           <TrendingUp className="h-4 w-4 text-aurora-violet" />
-          <h3 className="font-heading text-sm font-semibold text-foreground">Contribution History</h3>
+          <h3 className="font-heading text-sm font-semibold text-foreground">{t('dash.contributionHistory')}</h3>
         </div>
         <div className="py-10 text-center space-y-2">
           <BarChart3 className="h-8 w-8 text-muted-foreground mx-auto" />
-          <p className="text-xs text-muted-foreground font-body">No contributions yet</p>
-          <p className="text-2xs text-muted-foreground">Your history will appear after your first contribution</p>
+          <p className="text-xs text-muted-foreground font-body">{t('dash.noContributions')}</p>
+          <p className="text-2xs text-muted-foreground">{t('dash.contributionHistoryEmptyHint')}</p>
         </div>
       </div>
     )
@@ -105,7 +107,7 @@ export function ContributionHistoryChart({
     >
       <div className="flex items-center gap-2 mb-4">
         <TrendingUp className="h-4 w-4 text-aurora-violet" />
-        <h3 className="font-heading text-sm font-semibold text-foreground">Contribution History</h3>
+        <h3 className="font-heading text-sm font-semibold text-foreground">{t('dash.contributionHistory')}</h3>
       </div>
 
       <div className="depth-4 rounded-xl bg-white/[0.02] p-3 overflow-x-auto">
@@ -177,16 +179,16 @@ export function ContributionHistoryChart({
 
       <div className="grid grid-cols-3 gap-3 mt-4">
         <div className="text-center">
-          <p className="text-2xs text-muted-foreground uppercase tracking-wide">Total</p>
-          <p className="font-heading text-lg font-bold gradient-text">{formatCurrency(stats.total, 'USDC')}</p>
+          <p className="text-2xs text-muted-foreground uppercase tracking-wide">{t('dash.total')}</p>
+          <p className="font-heading text-lg font-bold gradient-text">{formatCurrency(stats.total, 'USDC', locale)}</p>
         </div>
         <div className="text-center">
-          <p className="text-2xs text-muted-foreground uppercase tracking-wide">Average</p>
-          <p className="font-heading text-lg font-bold text-foreground">{formatCurrency(stats.avg, 'USDC')}</p>
+          <p className="text-2xs text-muted-foreground uppercase tracking-wide">{t('dash.average')}</p>
+          <p className="font-heading text-lg font-bold text-foreground">{formatCurrency(stats.avg, 'USDC', locale)}</p>
         </div>
         <div className="text-center">
-          <p className="text-2xs text-muted-foreground uppercase tracking-wide">Peak</p>
-          <p className="font-heading text-lg font-bold text-foreground">{formatCurrency(stats.max, 'USDC')}</p>
+          <p className="text-2xs text-muted-foreground uppercase tracking-wide">{t('dash.peak')}</p>
+          <p className="font-heading text-lg font-bold text-foreground">{formatCurrency(stats.max, 'USDC', locale)}</p>
         </div>
       </div>
     </div>

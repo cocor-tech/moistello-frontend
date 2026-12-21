@@ -1,8 +1,9 @@
 'use client'
 
-import { useMemo, useState, useEffect } from 'react'
+import { useMemo, useState, useEffect, useRef } from 'react'
 import { Calendar, Inbox } from 'lucide-react'
 import { formatCurrency } from '@/lib/formatters'
+import { useTranslate } from '@/lib/locale/context'
 import type { Payout } from '@/types'
 
 interface PayoutTimelineChartProps {
@@ -14,6 +15,7 @@ interface PayoutTimelineChartProps {
  * Visualizes payout distribution and amounts
  */
 export function PayoutTimelineChart({ payouts }: PayoutTimelineChartProps) {
+  const { t, locale } = useTranslate()
   const [isClient, setIsClient] = useState(false)
   const [containerWidth, setContainerWidth] = useState(0)
   const containerRef = useRef<HTMLDivElement>(null)
@@ -58,7 +60,7 @@ export function PayoutTimelineChart({ payouts }: PayoutTimelineChartProps) {
       const data = map.get(dayStr)
       days.push({
         date: dayStr,
-        label: current.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+        label: current.toLocaleDateString(locale, { month: 'short', day: 'numeric' }),
         amount: data?.amount || 0,
         count: data?.count || 0,
         payouts: data?.payouts || [],
@@ -66,7 +68,7 @@ export function PayoutTimelineChart({ payouts }: PayoutTimelineChartProps) {
     }
 
     return days.filter((d) => d.amount > 0)
-  }, [payouts])
+  }, [payouts, locale])
 
   const stats = useMemo(() => {
     const total = chartData.reduce((sum, d) => sum + d.amount, 0)
@@ -80,12 +82,12 @@ export function PayoutTimelineChart({ payouts }: PayoutTimelineChartProps) {
       <div className="glass rounded-2xl p-5 holo-border">
         <div className="flex items-center gap-2 mb-4">
           <Calendar className="h-4 w-4 text-emerald-400" />
-          <h3 className="font-heading text-sm font-semibold text-foreground">Payout Timeline</h3>
+          <h3 className="font-heading text-sm font-semibold text-foreground">{t('dash.payoutTimeline')}</h3>
         </div>
         <div className="py-10 text-center space-y-2">
           <Inbox className="h-8 w-8 text-muted-foreground mx-auto" />
-          <p className="text-xs text-muted-foreground font-body">No upcoming payouts</p>
-          <p className="text-2xs text-muted-foreground">Scheduled payouts will appear here</p>
+          <p className="text-xs text-muted-foreground font-body">{t('dash.noUpcomingPayouts')}</p>
+          <p className="text-2xs text-muted-foreground">{t('dash.payoutTimelineEmptyHint')}</p>
         </div>
       </div>
     )
@@ -122,7 +124,7 @@ export function PayoutTimelineChart({ payouts }: PayoutTimelineChartProps) {
     >
       <div className="flex items-center gap-2 mb-4">
         <Calendar className="h-4 w-4 text-emerald-400" />
-        <h3 className="font-heading text-sm font-semibold text-foreground">Payout Timeline</h3>
+        <h3 className="font-heading text-sm font-semibold text-foreground">{t('dash.payoutTimeline')}</h3>
       </div>
 
       <div className="depth-4 rounded-xl bg-white/[0.02] p-3 overflow-x-auto">
@@ -182,16 +184,16 @@ export function PayoutTimelineChart({ payouts }: PayoutTimelineChartProps) {
 
       <div className="grid grid-cols-3 gap-3 mt-4">
         <div className="text-center">
-          <p className="text-2xs text-muted-foreground uppercase tracking-wide">Total Due</p>
-          <p className="font-heading text-lg font-bold gradient-text">{formatCurrency(stats.total, 'USDC')}</p>
+          <p className="text-2xs text-muted-foreground uppercase tracking-wide">{t('dash.totalDue')}</p>
+          <p className="font-heading text-lg font-bold gradient-text">{formatCurrency(stats.total, 'USDC', locale)}</p>
         </div>
         <div className="text-center">
-          <p className="text-2xs text-muted-foreground uppercase tracking-wide">Upcoming</p>
+          <p className="text-2xs text-muted-foreground uppercase tracking-wide">{t('dash.upcoming')}</p>
           <p className="font-heading text-lg font-bold text-foreground">{stats.upcoming}</p>
         </div>
         <div className="text-center">
-          <p className="text-2xs text-muted-foreground uppercase tracking-wide">Average</p>
-          <p className="font-heading text-lg font-bold text-foreground">{formatCurrency(stats.avgPerDay, 'USDC')}</p>
+          <p className="text-2xs text-muted-foreground uppercase tracking-wide">{t('dash.average')}</p>
+          <p className="font-heading text-lg font-bold text-foreground">{formatCurrency(stats.avgPerDay, 'USDC', locale)}</p>
         </div>
       </div>
     </div>

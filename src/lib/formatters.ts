@@ -19,11 +19,12 @@ export function formatCurrency(
   currency: string,
   locale: string = DEFAULT_LOCALE
 ): string {
-  // XLM (and anything without a real fiat quote) renders as "0.1234 XLM".
-  // Everything else renders as a localized currency amount. The currency code
-  // is still passed so parity-sensitive callers can rely on the shape.
-  if (currency === "XLM") {
-    return `${amount.toLocaleString(locale, { maximumFractionDigits: 4 })} XLM`
+  // XLM, USDC and other crypto codes are not real ISO-4217 currencies, so
+  // `Intl.NumberFormat` would either throw (4+ letters) or print the code as
+  // if it were a currency (XLM). Render them as a plain localized number
+  // followed by the code instead.
+  if (currency === "XLM" || !/^[A-Za-z]{3}$/.test(currency)) {
+    return `${amount.toLocaleString(locale, { maximumFractionDigits: 4 })} ${currency}`
   }
 
   return new Intl.NumberFormat(locale, {

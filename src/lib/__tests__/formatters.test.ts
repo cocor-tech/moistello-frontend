@@ -23,6 +23,11 @@ describe("formatCurrency", () => {
   it("renders XLM as a plain localized number, not a currency symbol", () => {
     expect(formatCurrency(1.234567, "XLM", "en-US")).toBe("1.2346 XLM")
   })
+
+  it("renders non-ISO crypto codes such as USDC without throwing", () => {
+    expect(formatCurrency(500, "USDC", "en-US")).toBe("500 USDC")
+    expect(formatCurrency(500, "USDC", "fr")).toBe("500 USDC")
+  })
 })
 
 describe("formatDate", () => {

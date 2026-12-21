@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { formatCurrency, formatDate } from '@/lib/formatters'
 import { Skeleton } from '@/components/ui/skeleton'
 import { EmptyState } from '@/components/shared/empty-state'
+import { useTranslate } from '@/lib/locale/context'
 import type { Payout, Circle } from '@/types'
 
 interface UpcomingPayoutsWidgetProps {
@@ -21,6 +22,7 @@ export function UpcomingPayoutsWidget({
   isLoading = false,
   isError = false,
 }: UpcomingPayoutsWidgetProps) {
+  const { t, locale } = useTranslate()
   const circleMap = new Map(circles.map((c) => [c.id, c]))
 
   return (
@@ -28,13 +30,13 @@ export function UpcomingPayoutsWidget({
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
           <Clock className="h-4 w-4 text-emerald-400" />
-          <h3 className="font-heading text-sm font-semibold text-foreground">Upcoming Payouts</h3>
+          <h3 className="font-heading text-sm font-semibold text-foreground">{t('dash.upcomingPayouts')}</h3>
         </div>
         <Link
           href="/payouts"
           className="text-xs text-muted-foreground hover:text-foreground transition-colors inline-flex items-center gap-1 font-body"
         >
-          View All <ArrowRight className="h-3 w-3" />
+          {t('dash.viewAll')} <ArrowRight className="h-3 w-3" />
         </Link>
       </div>
 
@@ -53,14 +55,14 @@ export function UpcomingPayoutsWidget({
       ) : isError ? (
         <EmptyState
           icon={<AlertCircle className="h-5 w-5 text-destructive" />}
-          title="Failed to load payouts"
-          description="Could not retrieve scheduled upcoming payouts right now."
+          title={t('dash.upcomingPayoutsError')}
+          description={t('dash.upcomingPayoutsErrorDesc')}
         />
       ) : payouts.length === 0 ? (
         <div className="py-8 text-center space-y-2">
           <Calendar className="h-7 w-7 text-muted-foreground mx-auto" />
-          <p className="text-xs text-muted-foreground font-body">No scheduled upcoming payouts</p>
-          <p className="text-2xs text-muted-foreground">Your next circle payout dates will appear here</p>
+          <p className="text-xs text-muted-foreground font-body">{t('dash.upcomingPayoutsEmpty')}</p>
+          <p className="text-2xs text-muted-foreground">{t('dash.upcomingPayoutsEmptyHint')}</p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -76,14 +78,14 @@ export function UpcomingPayoutsWidget({
               >
                 <div>
                   <p className="text-xs font-medium text-foreground font-heading">
-                    {circle ? circle.name : `Circle #${payout.circleId}`}
+                    {circle ? circle.name : `${t('dash.circleNumber')}${payout.circleId}`}
                   </p>
                   <p className="text-2xs text-muted-foreground">
-                    Round {payout.roundNumber} • {formatDate(payout.createdAt)}
+                    {`${t('dash.round')} ${payout.roundNumber} • ${formatDate(payout.createdAt, undefined, locale)}`}
                   </p>
                 </div>
                 <span className="text-xs font-bold gradient-text">
-                  {formatCurrency(payout.amount, circle?.currency || 'USDC')}
+                  {formatCurrency(payout.amount, circle?.currency || 'USDC', locale)}
                 </span>
               </motion.div>
             )

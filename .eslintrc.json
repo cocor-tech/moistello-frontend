@@ -6,6 +6,32 @@
       "rules": {
         "react-hooks/rules-of-hooks": "off"
       }
+    },
+    {
+      "files": ["src/components/dashboard/**/*.tsx"],
+      "excludedFiles": ["**/*.test.tsx", "**/__tests__/**"],
+      "rules": {
+        "react/jsx-no-literals": ["error", { "noStrings": false }],
+        "no-restricted-syntax": [
+          "error",
+          {
+            "selector": "JSXAttribute[name.name=/^(title|description|label|placeholder|alt|aria-label|aria-description|aria-placeholder)$/] > Literal[value=/[A-Za-z]/]",
+            "message": "Hardcoded UI text is not allowed in dashboard components. Use t() from useTranslate() instead."
+          },
+          {
+            "selector": "JSXAttribute[name.name=/^(title|description|label|placeholder|alt|aria-label|aria-description|aria-placeholder)$/] > JSXExpressionContainer > Literal[value=/[A-Za-z]/]",
+            "message": "Hardcoded UI text is not allowed in dashboard components. Use t() from useTranslate() instead."
+          },
+          {
+            "selector": "JSXAttribute[name.name=/^(title|description|label|placeholder|alt|aria-label|aria-description|aria-placeholder)$/] > JSXExpressionContainer > TemplateLiteral",
+            "message": "Hardcoded UI text is not allowed in dashboard components. Use t() from useTranslate() instead."
+          },
+          {
+            "selector": "JSXExpressionContainer > Literal[value=/[A-Za-z]/]",
+            "message": "Hardcoded UI text is not allowed in dashboard components. Use t() from useTranslate() instead."
+          }
+        ]
+      }
     }
   ]
 }
