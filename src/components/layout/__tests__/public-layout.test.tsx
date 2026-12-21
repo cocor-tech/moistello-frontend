@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react"
 import React from "react"
 import { PublicLayout } from "../public-layout"
 import { LocaleProvider } from "@/lib/locale/context"
+import en from "@/lib/locale/en.json"
 
 let mockIsAuthenticated = false
 
@@ -35,7 +36,7 @@ describe("PublicLayout component (#611)", () => {
 
   it("renders public navigation and children when unauthenticated", () => {
     render(
-      <LocaleProvider>
+      <LocaleProvider initialLocale="en" initialDictionary={en}>
         <PublicLayout>
           <div data-testid="child-content">Landing Page Content</div>
         </PublicLayout>
@@ -53,7 +54,7 @@ describe("PublicLayout component (#611)", () => {
   it("renders DashboardLayout when authenticated", () => {
     mockIsAuthenticated = true
     render(
-      <LocaleProvider>
+      <LocaleProvider initialLocale="en" initialDictionary={en}>
         <PublicLayout>
           <div data-testid="child-content">Dashboard Content</div>
         </PublicLayout>
@@ -67,7 +68,7 @@ describe("PublicLayout component (#611)", () => {
 
   it("opens and closes mobile navigation menu on hamburger toggle", async () => {
     render(
-      <LocaleProvider>
+      <LocaleProvider initialLocale="en" initialDictionary={en}>
         <PublicLayout>
           <div>Body</div>
         </PublicLayout>
@@ -93,7 +94,7 @@ describe("PublicLayout component (#611)", () => {
 
   it("closes mobile navigation when clicking on mobile menu link", async () => {
     render(
-      <LocaleProvider>
+      <LocaleProvider initialLocale="en" initialDictionary={en}>
         <PublicLayout>
           <div>Body</div>
         </PublicLayout>

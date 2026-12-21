@@ -8,6 +8,16 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 /**
+ * URL the service worker is registered at. The release id in the query string
+ * is what versions the worker's caches: a new deploy changes the URL, the
+ * browser installs a new worker, and its `activate` handler drops the caches of
+ * the previous release (#928, docs/pwa-cache-policy.md).
+ */
+export function serviceWorkerUrl(version = process.env.NEXT_PUBLIC_SW_VERSION): string {
+  return version ? `/sw.js?v=${encodeURIComponent(version)}` : '/sw.js'
+}
+
+/**
  * Registers the service worker and handles PWA install prompts
  */
 export function PwaRegister() {
@@ -17,8 +27,9 @@ export function PwaRegister() {
     const cleanup: (() => void)[] = []
 
     // Register service worker
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js').then((registration) => {
+    // Some embedded webviews expose the property but leave it undefined.
+    if (navigator.serviceWorker) {
+      navigator.serviceWorker.register(serviceWorkerUrl(), { updateViaCache: 'none' }).then((registration) => {
         // Check for updates periodically
         const interval = setInterval(() => {
           registration.update()

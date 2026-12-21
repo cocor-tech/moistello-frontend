@@ -4,6 +4,7 @@ import React from "react"
 import { AlertTriangle, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { formatAddress } from "@/lib/formatters"
+import { useFocusTrap } from "@/hooks/use-focus-trap"
 
 interface RevokeDelegationDialogProps {
   isOpen: boolean
@@ -22,16 +23,21 @@ export function RevokeDelegationDialog({
   onClose,
   onConfirm,
 }: RevokeDelegationDialogProps) {
+  // Traps Tab, closes on Escape and returns focus to the trigger on dismiss.
+  const dialogRef = useFocusTrap<HTMLDivElement>(isOpen, onClose)
+
   if (!isOpen) return null
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="revoke-dialog-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
-    >
-      <div className="relative w-full max-w-md border border-red-500/30 bg-card p-6 shadow-2xl space-y-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="revoke-dialog-title"
+        tabIndex={-1}
+        className="relative w-full max-w-md border border-red-500/30 bg-card p-6 shadow-2xl space-y-4"
+      >
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-500/10 text-red-400">

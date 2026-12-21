@@ -240,7 +240,7 @@ export default function DepositPage() {
                   value={amountNgn}
                   onChange={(e) => setAmountNgn(e.target.value)}
                   placeholder="0.00"
-                  className="w-48 bg-transparent text-4xl md:text-5xl font-bold font-heading text-foreground text-center border-none outline-none placeholder:text-muted-foreground/30 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                  className="w-48 rounded-md bg-transparent text-4xl md:text-5xl font-bold font-heading text-foreground text-center border-none outline-none focus-visible:ring-2 focus-visible:ring-aurora-violet/60 placeholder:text-muted-foreground/30 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                   autoFocus
                 />
               </div>

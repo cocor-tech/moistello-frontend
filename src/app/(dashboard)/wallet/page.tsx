@@ -111,22 +111,22 @@ export default function WalletPage() {
     if (success) {
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
-      addToast({ type: "info", title: "Address copied" })
+      addToast({ type: "info", title: t("wallet.addressCopied") })
     } else {
-      addToast({ type: "error", title: "Failed to copy address" })
+      addToast({ type: "error", title: t("wallet.copyFailed") })
     }
   }
 
   return (
     <div className="space-y-8">
-      <PageHeader title="Wallet" description="Manage your Stellar wallet." />
+      <PageHeader title={t("nav.wallet")} description={t("wallet.description")} />
 
       {/* Receive modal */}
       {isReceiveDialogOpen && wallet && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
           <button
             type="button"
-            aria-label="Close receive wallet dialog"
+            aria-label={t("wallet.closeReceiveDialog")}
             tabIndex={-1}
             onClick={() => setShowReceive(false)}
             className="absolute inset-0 cursor-default"
@@ -140,8 +140,8 @@ export default function WalletPage() {
             className="relative z-10 w-full max-w-sm rounded-2xl bg-[rgb(var(--background))] border border-white/15 p-6 space-y-5"
           >
             <div className="flex items-center justify-between">
-              <h3 id="receive-wallet-title" className="font-heading text-base font-semibold text-foreground">Receive</h3>
-              <button type="button" aria-label="Close receive wallet dialog" onClick={() => setShowReceive(false)} className="h-7 w-7 flex items-center justify-center rounded-lg bg-white/10 text-muted-foreground hover:text-foreground text-sm">✕</button>
+              <h3 id="receive-wallet-title" className="font-heading text-base font-semibold text-foreground">{t("wallet.receive")}</h3>
+              <button type="button" aria-label={t("wallet.closeReceiveDialog")} onClick={() => setShowReceive(false)} className="h-7 w-7 flex items-center justify-center rounded-lg bg-white/10 text-muted-foreground hover:text-foreground text-sm">✕</button>
             </div>
             <div className="inline-flex items-center justify-center w-40 h-40 bg-white rounded-xl mx-auto">
               <QrCode aria-hidden="true" className="h-16 w-16 text-black/80" />
@@ -150,10 +150,10 @@ export default function WalletPage() {
               <code className="text-sm font-mono text-foreground break-all">{wallet.publicKey}</code>
             </div>
             <Button variant="primary" size="md" onClick={copyKey} leftIcon={copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />} className="w-full">
-              {copied ? "Copied!" : "Copy Address"}
+              {copied ? t("wallet.copied") : t("wallet.copyAddress")}
             </Button>
             <p className="text-xs text-muted-foreground text-center">
-              Send only USDC or XLM to this address. Verify the network is Stellar.
+              {t("wallet.receiveWarning")}
             </p>
           </div>
         </div>
@@ -184,7 +184,7 @@ export default function WalletPage() {
                   // address is surfaced via the tooltip, the accessible name,
                   // and the manual-copy fallback.
                   fullText={walletId}
-                  onCopied={() => addToast({ type: "info", title: "Address copied" })}
+                  onCopied={() => addToast({ type: "info", title: t("wallet.addressCopied") })}
                   onError={() =>
                     addToast({
                       type: "error",
@@ -198,7 +198,7 @@ export default function WalletPage() {
               </p>
             </>
           ) : (
-            <p className="text-sm text-muted-foreground">No wallet found.</p>
+            <p className="text-sm text-muted-foreground">{t("wallet.noWallet")}</p>
           )}
         </div>
       </div>
@@ -226,16 +226,16 @@ export default function WalletPage() {
       {/* Action buttons — inline pill style */}
       <div className="flex flex-wrap gap-3">
         <Button variant="primary" size="md" onClick={() => setShowReceive(true)} leftIcon={<ArrowDownRight className="h-4 w-4" />}>
-          Receive
+          {t("wallet.receive")}
         </Button>
         <ButtonLink href="/wallet/deposit" variant="outline" size="md" leftIcon={<ArrowDownLeft className="h-4 w-4" />}>
-          Deposit
+          {t("common.deposit")}
         </ButtonLink>
         <ButtonLink href="/wallet/withdraw" variant="outline" size="md" leftIcon={<ArrowUpRight className="h-4 w-4" />}>
-          Withdraw
+          {t("common.withdraw")}
         </ButtonLink>
         <ButtonLink href="/wallet/settings" variant="outline" size="md" leftIcon={<Settings className="h-4 w-4" />}>
-          Settings
+          {t("nav.settings")}
         </ButtonLink>
       </div>
 
@@ -244,11 +244,11 @@ export default function WalletPage() {
         <div className="flex items-center justify-between mb-5">
           <h3 className="font-heading text-base font-semibold text-foreground flex items-center gap-2">
             <Clock className="h-4 w-4 text-aurora-violet" />
-            Recent Activity
+            {t("dash.recentActivity")}
           </h3>
           <div className="flex gap-3 text-xs text-muted-foreground">
-            <Link href="/contributions" className="hover:text-foreground transition-colors">Contributions</Link>
-            <Link href="/payouts" className="hover:text-foreground transition-colors">Payouts</Link>
+            <Link href="/contributions" className="hover:text-foreground transition-colors">{t("nav.contributions")}</Link>
+            <Link href="/payouts" className="hover:text-foreground transition-colors">{t("nav.payouts")}</Link>
           </div>
         </div>
 
@@ -263,7 +263,7 @@ export default function WalletPage() {
           </div>
         ) : transactions.length === 0 ? (
           <div className="text-center py-10">
-            <p className="text-sm text-muted-foreground">No activity yet.</p>
+            <p className="text-sm text-muted-foreground">{t("wallet.noActivity")}</p>
           </div>
         ) : (
           <div className="relative">
@@ -297,8 +297,8 @@ export default function WalletPage() {
                           target="_blank"
                           rel="noopener noreferrer"
                           className="text-muted-foreground hover:text-aurora-cyan transition-colors"
-                          title="View on Stellar.Expert"
-                           aria-label="View transaction on Stellar.Expert"
+                          title={t("wallet.viewOnExplorer")}
+                          aria-label={t("wallet.viewOnExplorer")}
                         >
                           <ExternalLink className="h-3 w-3" />
                         </a>
@@ -317,28 +317,28 @@ export default function WalletPage() {
         <Link href="/wallet/deposit" className="flex items-center justify-between px-1 py-3 text-sm text-muted-foreground hover:text-foreground transition-colors group">
           <span className="flex items-center gap-3">
             <ArrowDownLeft className="h-4 w-4 text-emerald-400" />
-            Deposit via Bank Transfer
+            {t("wallet.depositViaBank")}
           </span>
           <ArrowRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform" />
         </Link>
         <Link href="/wallet/withdraw" className="flex items-center justify-between px-1 py-3 text-sm text-muted-foreground hover:text-foreground transition-colors group border-t border-white/[0.04]">
           <span className="flex items-center gap-3">
             <ArrowUpRight className="h-4 w-4 text-amber-400" />
-            Withdraw to Bank
+            {t("wallet.withdrawToBank")}
           </span>
           <ArrowRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform" />
         </Link>
         <Link href="/wallet/transactions" className="flex items-center justify-between px-1 py-3 text-sm text-muted-foreground hover:text-foreground transition-colors group border-t border-white/[0.04]">
           <span className="flex items-center gap-3">
             <ListOrdered className="h-4 w-4" />
-            Transactions
+            {t("wallet.transactions")}
           </span>
           <ArrowRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform" />
         </Link>
         <Link href="/wallet/addresses" className="flex items-center justify-between px-1 py-3 text-sm text-muted-foreground hover:text-foreground transition-colors group border-t border-white/[0.04]">
           <span className="flex items-center gap-3">
             <BookCopy className="h-4 w-4" />
-            Addresses
+            {t("wallet.addresses")}
           </span>
           <ArrowRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform" />
         </Link>
