@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
-import axios from "axios"
-import { apiClient, clearApiClientState, get } from "../api-client"
+import type { InternalAxiosRequestConfig } from "axios"
+import { apiClient, clearApiClientState } from "../api-client"
 import { setAccessToken, getAccessToken } from "../auth/token-store"
 
 vi.mock("axios", async () => {
@@ -28,7 +28,7 @@ describe("api-client logout -> login token isolation", () => {
     vi.clearAllMocks()
   })
 
-  it("clears in-memory token state on logout and uses new bearer token after login", () => {
+  it("clears in-memory token state on logout and uses new bearer token after login", async () => {
     // 1. Initial login (User A)
     setAccessToken("token_user_A")
     expect(getAccessToken()).toBe("token_user_A")
@@ -42,12 +42,12 @@ describe("api-client logout -> login token isolation", () => {
     expect(getAccessToken()).toBe("token_user_B")
 
     // 4. Send request and verify header contains User B's token
-    const mockRequestConfig: any = { headers: {} }
+    const mockRequestConfig = { headers: {} } as InternalAxiosRequestConfig
 
     // Retrieve request interceptor registered on apiClient
-    const requestInterceptor = (apiClient.interceptors.request.use as any).mock.calls[0]?.[0]
+    const requestInterceptor = vi.mocked(apiClient.interceptors.request.use).mock.calls[0]?.[0]
     if (requestInterceptor) {
-      const updatedConfig = requestInterceptor(mockRequestConfig)
+      const updatedConfig = await requestInterceptor(mockRequestConfig)
       expect(updatedConfig.headers.Authorization).toBe("Bearer token_user_B")
     }
   })

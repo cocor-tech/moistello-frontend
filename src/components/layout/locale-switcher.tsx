@@ -24,7 +24,7 @@ const LANGUAGES = [
 ] as const;
 
 export function LocaleSwitcher() {
-  const { locale, setLocale } = useTranslate();
+  const { locale, setLocale, t } = useTranslate();
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -141,7 +141,7 @@ export function LocaleSwitcher() {
         <div
           id="locale-listbox"
           role="listbox"
-          aria-label="Select language"
+          aria-label={t("a11y.selectLanguage")}
           className={cn(
             "absolute right-0 top-full mt-1.5 z-50",
             "w-44 py-1",

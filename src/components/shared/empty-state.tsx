@@ -3,7 +3,7 @@
 import React from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
-import { PlusCircle, Bookmark, Users, Compass } from "lucide-react";
+import { Bookmark, Users, Compass } from "lucide-react";
 
 export interface EmptyStateProps {
   icon: React.ReactNode;

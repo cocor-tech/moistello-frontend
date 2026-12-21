@@ -29,6 +29,8 @@ Invite-only via link. Members must be explicitly invited. The organizer controls
 
 ## Payout Types
 
+For each mode's step-by-step flow, what you sign, and how to predict your payout round and amount, see [Payout Modes](/docs/payout-modes).
+
 ### Random (VRF)
 The smart contract uses a verifiable random function to determine the payout order. Every member gets exactly one payout — the order is unpredictable and provably fair.
 

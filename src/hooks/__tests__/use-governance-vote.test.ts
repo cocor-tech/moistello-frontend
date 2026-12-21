@@ -10,7 +10,7 @@
 import { renderHook, waitFor, act } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { get, post } from "@/lib/api-client";
-import { useGovernanceProposal, useVoteOnProposal } from "@/hooks/use-governance";
+import { useVoteOnProposal } from "@/hooks/use-governance";
 import { useGovernanceVotes } from "@/stores/governance-votes-store";
 import { queryKeys } from "@/lib/query-keys";
 import { createQueryWrapper } from "./test-utils";
