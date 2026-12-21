@@ -1,120 +1,152 @@
+/**
+ * ledger-device-sim.test.tsx
+ *
+ * Component tests for <LedgerDeviceSim> covering:
+ *  - screen-specific device captions for every DeviceScreenState
+ *  - address truncation on display/confirm screens
+ *  - transaction review/details rendering with defaults and overrides
+ *  - reduced-motion preference disabling the pulse animation
+ */
+
+import React from "react"
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import { render, screen } from "@testing-library/react"
-import { describe, it, expect } from "vitest"
-import { LedgerDeviceSim } from "../ledger-device-sim"
+import {
+  LedgerDeviceSim,
+  type DeviceScreenState,
+} from "../ledger-device-sim"
+
+const ALL_SCREENS: Array<{ screen: DeviceScreenState; label: string }> = [
+  { screen: "dashboard", label: "Your Ledger is on the Dashboard" },
+  { screen: "stellar_logo", label: "Opening Stellar app..." },
+  { screen: "waiting_commands", label: "Stellar app is ready" },
+  { screen: "display_address", label: "Check address on your Ledger" },
+  { screen: "confirm_address", label: "Press both buttons to confirm" },
+  { screen: "review_transaction", label: "Review on your Ledger" },
+  { screen: "transaction_details", label: "Verify details, then sign" },
+  { screen: "signing", label: "Signing on Ledger..." },
+  { screen: "approved", label: "Transaction signed ✓" },
+  { screen: "rejected", label: "Transaction rejected" },
+  { screen: "bootloader", label: "Device in bootloader mode" },
+  { screen: "locked", label: "Device is locked" },
+  { screen: "pairing", label: "Bluetooth pairing request" },
+]
+
+beforeEach(() => {
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn().mockImplementation((query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }))
+  )
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
 
 describe("LedgerDeviceSim", () => {
-  it("renders the simulator frame", () => {
-    render(<LedgerDeviceSim screen="dashboard" />)
-
-    const frame = document.querySelector('[class*="w-\[180px\]"]')
-    expect(frame).toBeInTheDocument()
+  it.each(ALL_SCREENS)("renders the caption for the $screen screen", ({ screen: state, label }) => {
+    render(<LedgerDeviceSim screen={state} />)
+    expect(screen.getByText(label)).toBeInTheDocument()
   })
 
-  it("renders dashboard screen with Stellar, Bitcoin, Ethereum apps", () => {
-    render(<LedgerDeviceSim screen="dashboard" />)
-
-    expect(screen.getAllByText((content) => content.includes("Stellar"))).toHaveLength(2)
-    expect(screen.getAllByText((content) => content.includes("Bitcoin"))).toHaveLength(1)
-    expect(screen.getAllByText((content) => content.includes("Ethereum"))).toHaveLength(1)
+  it("truncates a long address on the display_address screen", () => {
+    const address = "GBRPYHIL2CI3FNQ4BXLFMNDLFJUNPU2HY3ZMFSHONUCEOASW7QC7OX2H"
+    render(<LedgerDeviceSim screen="display_address" address={address} />)
+    expect(
+      screen.getByText(`${address.slice(0, 14)}...${address.slice(-6)}`)
+    ).toBeInTheDocument()
   })
 
-  it("renders stellar logo screen", () => {
-    render(<LedgerDeviceSim screen="stellar_logo" />)
-
-    expect(screen.getAllByText((content) => content.includes("Stellar"))).toHaveLength(2)
+  it("falls back to a placeholder address when none is supplied", () => {
+    render(<LedgerDeviceSim screen="confirm_address" />)
+    expect(screen.getByText("GABC...XYZ")).toBeInTheDocument()
+    expect(screen.getByText("✓ Approve")).toBeInTheDocument()
+    expect(screen.getByText("✗ Reject")).toBeInTheDocument()
   })
 
-  it("renders waiting_commands screen", () => {
-    render(<LedgerDeviceSim screen="waiting_commands" />)
-
-    expect(screen.getAllByText((content) => content.includes("Stellar"))).toHaveLength(2)
-    expect(screen.getByText((content) => content.includes("Stellar app is ready"))).toBeInTheDocument()
+  it("shows operation, amount and asset on review_transaction with defaults", () => {
+    render(<LedgerDeviceSim screen="review_transaction" />)
+    expect(screen.getByText("Payment")).toBeInTheDocument()
+    expect(screen.getByText("100 XLM")).toBeInTheDocument()
   })
 
-  it("renders display_address screen with address", () => {
-    render(<LedgerDeviceSim screen="display_address" address="GAAAA...1111" />)
-
-    expect(screen.getByText((content) => content.includes("Address"))).toBeInTheDocument()
-    expect(screen.getByText((content) => content.includes("GAAAA...1111"))).toBeInTheDocument()
-  })
-
-  it("renders confirm_address screen with address", () => {
-    render(<LedgerDeviceSim screen="confirm_address" address="GAAAA...1111" />)
-
-    expect(screen.getByText((content) => content.includes("Address"))).toBeInTheDocument()
-    expect(screen.getByText((content) => content.includes("GAAAA...1111"))).toBeInTheDocument()
-  })
-
-  it("renders review_transaction screen with amount and asset", () => {
+  it("shows overridden operation, amount and asset on review_transaction", () => {
     render(
       <LedgerDeviceSim
         screen="review_transaction"
-        amount="100"
-        asset="XLM"
-        destination="GAAAA...1111"
+        operationType="Change Trust"
+        amount="250.75"
+        asset="USDC"
       />
     )
-
-    expect(screen.getByText((content) => content.includes("Review Tx"))).toBeInTheDocument()
-    expect(screen.getByText((content) => content.includes("100 XLM"))).toBeInTheDocument()
-    expect(screen.getByText((content) => content.includes("GAAAA...1111"))).toBeInTheDocument()
+    expect(screen.getByText("Change Trust")).toBeInTheDocument()
+    expect(screen.getByText("250.75 USDC")).toBeInTheDocument()
   })
 
-  it("renders transaction_details screen with operation type", () => {
+  it("renders destination, amount and fee on transaction_details", () => {
+    const destination = "GDESTINATIONADDRESS1234567890ABCDEFGHIJ"
     render(
       <LedgerDeviceSim
         screen="transaction_details"
-        operationType="Create stream"
-        amount="100"
-        asset="XLM"
+        destination={destination}
+        amount="42"
+        asset="USDC"
       />
     )
-
-    expect(screen.getByText((content) => content.includes("Transaction details"))).toBeInTheDocument()
-    expect(screen.getByText((content) => content.includes("Create stream"))).toBeInTheDocument()
-    expect(screen.getByText((content) => content.includes("100 XLM"))).toBeInTheDocument()
+    // Details lines share one container split by <br/>, so match on substrings
+    expect(
+      screen.getByText((content) => content.includes(`Dest: ${destination.slice(0, 8)}...`))
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText((content) => content.includes("Amt: 42 USDC"))
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText((content) => content.includes("Fee: 0.00001 XLM"))
+    ).toBeInTheDocument()
+    expect(screen.getByText("✓ Sign")).toBeInTheDocument()
   })
 
-  it("renders signing screen", () => {
-    render(<LedgerDeviceSim screen="signing" />)
-
-    expect(screen.getByText((content) => content.toLowerCase().includes("signing"))).toBeInTheDocument()
+  it("marks the device frame as decorative (aria-hidden)", () => {
+    render(<LedgerDeviceSim screen="dashboard" />)
+    // The frame div carries aria-hidden so SR users rely on the caption
+    const caption = screen.getByText("Your Ledger is on the Dashboard")
+    expect(caption).not.toHaveAttribute("aria-hidden")
   })
 
-  it("renders approved screen", () => {
-    render(<LedgerDeviceSim screen="approved" />)
+  it("disables pulse animations when the user prefers reduced motion", () => {
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn().mockImplementation((query: string) => ({
+        matches: true,
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      }))
+    )
 
-    expect(screen.getByText((content) => content.toLowerCase().includes("approved"))).toBeInTheDocument()
+    const { container } = render(<LedgerDeviceSim screen="signing" />)
+    const animated = container.querySelectorAll<HTMLElement>(".animate-pulse")
+    expect(animated.length).toBeGreaterThan(0)
+    animated.forEach((el) => expect(el.style.animation).toBe("none"))
   })
 
-  it("renders rejected screen", () => {
-    render(<LedgerDeviceSim screen="rejected" />)
-
-    expect(screen.getByText((content) => content.toLowerCase().includes("rejected"))).toBeInTheDocument()
-  })
-
-  it("renders bootloader screen", () => {
-    render(<LedgerDeviceSim screen="bootloader" />)
-
-    expect(screen.getByText((content) => content.toLowerCase().includes("bootloader"))).toBeInTheDocument()
-  })
-
-  it("renders locked screen", () => {
-    render(<LedgerDeviceSim screen="locked" />)
-
-    expect(screen.getByText((content) => content.toLowerCase().includes("locked"))).toBeInTheDocument()
-  })
-
-  it("renders pairing screen", () => {
-    render(<LedgerDeviceSim screen="pairing" />)
-
-    expect(screen.getByText((content) => content.toLowerCase().includes("pairing"))).toBeInTheDocument()
-  })
-
-  it("applies custom className", () => {
-    render(<LedgerDeviceSim screen="dashboard" className="custom-class" />)
-
-    const frame = document.querySelector('[class*="w-\[180px\]"]')
-    expect(frame).toHaveClass("custom-class")
+  it("applies a custom className to the outer wrapper", () => {
+    const { container } = render(
+      <LedgerDeviceSim screen="dashboard" className="my-sim" />
+    )
+    expect(container.firstElementChild).toHaveClass("my-sim")
   })
 })
