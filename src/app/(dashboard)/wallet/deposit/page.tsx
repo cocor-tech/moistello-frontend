@@ -1,10 +1,10 @@
 "use client"
 
-import { useState, useCallback, useEffect, useMemo } from "react"
+import { useState, useCallback, useEffect, useMemo, useRef } from "react"
 import Link from "next/link"
 import {
   ArrowLeft, Copy, Check,
-  ArrowDownCircle, Loader2, AlertCircle,
+  CircleArrowDown, LoaderCircle, CircleAlert,
   ExternalLink, Banknote, QrCode, Clock,
 } from "lucide-react"
 import { Button, ButtonLink } from "@/components/ui/button"
@@ -13,6 +13,7 @@ import { useUIStore } from "@/stores/ui-store"
 import { copyToClipboard } from "@/lib/clipboard"
 import { cn } from "@/lib/cn"
 import { LiveRegion } from "@/components/shared/live-region"
+import { createLatestRequestTracker, quoteInputKey } from "@/lib/wallet/latest-request"
 
 type DepositStep =
   | "amount"      // 1 — Enter NGN amount, see USDC estimate
@@ -54,6 +55,15 @@ export default function DepositPage() {
 
   const stepIndex = STEPS.indexOf(step)
 
+  // Tag quote requests with the amount they were made for so a slow, older
+  // response cannot overwrite the quote after the user edits the amount.
+  const amountKey = quoteInputKey(amountNgn)
+  const amountKeyRef = useRef(amountKey)
+  const quoteTrackerRef = useRef(createLatestRequestTracker())
+  useEffect(() => {
+    amountKeyRef.current = amountKey
+  }, [amountKey])
+
   // ── 1. Get quote & create payment request ──
   const handleGetQuote = useCallback(async () => {
     const amt = parseFloat(amountNgn)
@@ -61,10 +71,12 @@ export default function DepositPage() {
       addToast({ type: "error", title: "Invalid amount", description: "Minimum deposit is ₦100." })
       return
     }
+    const tag = quoteTrackerRef.current.begin(amountKey)
     setLoading(true)
     setErrMsg("")
     try {
       const res = await post<Record<string, unknown>>("/wallet/deposit/quote", { amountNgn: amt })
+      if (!quoteTrackerRef.current.isCurrent(tag, amountKeyRef.current)) return
       const data = (res?.data ?? res) as Record<string, unknown>
       const qi = (data?.quote ?? data) as unknown as QuoteInfo
       if (!qi?.estimatedUsdc) throw new Error("Failed to get quote")
@@ -81,14 +93,15 @@ export default function DepositPage() {
       setPayment(pi)
       setStep("payin")
     } catch (err) {
+      if (!quoteTrackerRef.current.isCurrent(tag, amountKeyRef.current)) return
       const msg = (err && typeof err === "object" && "message" in err)
         ? (err as { message: string }).message
         : "Failed to initiate deposit"
       setErrMsg(msg)
     } finally {
-      setLoading(false)
+      if (quoteTrackerRef.current.isLatest(tag)) setLoading(false)
     }
-  }, [amountNgn, addToast])
+  }, [amountNgn, amountKey, addToast])
 
   // ── 3. User confirms they sent the bank transfer ──
   const handleConfirmPayin = useCallback(async () => {
@@ -156,7 +169,7 @@ export default function DepositPage() {
       case "verify":
         return "Verifying your transaction. This may take a few minutes."
       case "complete":
-        return `Deposit complete. $${payment?.quote.estimatedUsdc.toFixed(2) ?? ""} USDC added to your wallet.`
+        return `Deposit complete. ${payment?.quote.estimatedUsdc != null ? formatAmount(payment.quote.estimatedUsdc) : ""} USDC added to your wallet.`
       default:
         return ""
     }
@@ -227,13 +240,13 @@ export default function DepositPage() {
                   value={amountNgn}
                   onChange={(e) => setAmountNgn(e.target.value)}
                   placeholder="0.00"
-                  className="w-48 bg-transparent text-4xl md:text-5xl font-bold font-heading text-foreground text-center border-none outline-none placeholder:text-muted-foreground/30 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                  className="w-48 rounded-md bg-transparent text-4xl md:text-5xl font-bold font-heading text-foreground text-center border-none outline-none focus-visible:ring-2 focus-visible:ring-aurora-violet/60 placeholder:text-muted-foreground/30 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                   autoFocus
                 />
               </div>
               {amountNgn && parseFloat(amountNgn) > 0 && (
                 <p className="text-sm text-emerald-400 font-medium">
-                  ≈ ${(parseFloat(amountNgn) / 1550).toFixed(2)} USDC
+                  ≈ ${formatAmount(parseFloat(amountNgn) / 1550)} USDC
                 </p>
               )}
             </div>
@@ -261,7 +274,7 @@ export default function DepositPage() {
 
           {errMsg && (
             <div role="alert" className="flex items-center gap-2 text-xs text-red-400 bg-red-500/10 rounded-lg px-4 py-3">
-              <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <CircleAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {errMsg}
             </div>
           )}
@@ -331,11 +344,11 @@ export default function DepositPage() {
           <div className="bg-white/[0.03] rounded-xl px-5 py-4 space-y-2">
             <div className="flex justify-between text-xs">
               <span className="text-muted-foreground">Estimated USDC</span>
-              <span className="text-emerald-400 font-medium">${payment.quote.estimatedUsdc.toFixed(2)}</span>
+              <span className="text-emerald-400 font-medium">${formatAmount(payment.quote.estimatedUsdc)}</span>
             </div>
             <div className="flex justify-between text-xs">
               <span className="text-muted-foreground">Rate</span>
-              <span className="text-foreground">₦1 = ${(1 / 1550).toFixed(6)} USDC</span>
+              <span className="text-foreground">₦1 = ${formatAmount(1 / 1550, undefined, { minimumFractionDigits: 6, maximumFractionDigits: 6 })} USDC</span>
             </div>
             <div className="flex justify-between text-xs">
               <span className="text-muted-foreground">Spread</span>
@@ -349,7 +362,7 @@ export default function DepositPage() {
 
           {errMsg && (
             <div role="alert" className="flex items-center gap-2 text-xs text-red-400 bg-red-500/10 rounded-lg px-4 py-3">
-              <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <CircleAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {errMsg}
             </div>
           )}
@@ -380,7 +393,7 @@ export default function DepositPage() {
               </p>
             </div>
             <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-amber-400" />
+              <LoaderCircle className="h-3.5 w-3.5 animate-spin text-amber-400" />
               Checking for incoming transfer...
             </div>
           </div>
@@ -405,7 +418,7 @@ export default function DepositPage() {
             <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgb(var(--aurora-violet)/0.06)_0%,transparent_70%)] pointer-events-none" />
             <div className="relative z-10 space-y-4">
               <div className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-aurora-violet/15">
-                <Loader2 className="h-8 w-8 animate-spin text-aurora-violet" />
+                <LoaderCircle className="h-8 w-8 animate-spin text-aurora-violet" />
               </div>
               <div>
                 <p className="font-heading text-xl font-bold text-foreground">Verifying Transaction</p>
@@ -442,12 +455,12 @@ export default function DepositPage() {
             <div className="absolute top-0 right-0 w-40 h-40 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none" />
             <div className="relative z-10 space-y-4">
               <div className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/15">
-                <ArrowDownCircle className="h-8 w-8 text-emerald-400" />
+                <CircleArrowDown className="h-8 w-8 text-emerald-400" />
               </div>
               <div>
                 <p className="font-heading text-2xl font-bold gradient-text-extended">Deposit Complete</p>
                 <p className="text-lg font-semibold text-foreground mt-2">
-                  +${payment.quote.estimatedUsdc.toFixed(2)} USDC
+                  +${formatAmount(payment.quote.estimatedUsdc)} USDC
                 </p>
                 <p className="text-sm text-muted-foreground mt-1">
                   from ₦{payment.amountNgn.toLocaleString()} deposit
@@ -463,7 +476,7 @@ export default function DepositPage() {
             </div>
             <div className="flex justify-between px-5 py-3.5 text-sm">
               <span className="text-muted-foreground">Rate</span>
-              <span className="text-foreground">₦{payment.amountNgn} → ${payment.quote.estimatedUsdc.toFixed(2)}</span>
+              <span className="text-foreground">₦{payment.amountNgn} → ${formatAmount(payment.quote.estimatedUsdc)}</span>
             </div>
           </div>
 

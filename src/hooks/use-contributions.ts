@@ -23,6 +23,23 @@ interface CreateContributionPayload {
   roundNumber?: number;
 }
 
+interface ContributionSummary {
+  total?: number;
+  pending?: number;
+  completed?: number;
+  byCurrency?: Record<string, number>;
+}
+
+interface ContributionListShape {
+  contributions?: Contribution[];
+  summary?: ContributionSummary;
+}
+
+type ContributionsCache =
+  | ContributionListShape
+  | Contribution[]
+  | undefined;
+
 export function useContributions(filters?: ContributionFilters) {
   return useQuery({
     queryKey: ["contributions", filters ?? {}],
@@ -38,7 +55,7 @@ export function useContributions(filters?: ContributionFilters) {
 
       const query = params.toString();
       const url = `/contributions${query ? `?${query}` : ""}`;
-      const response = await get<ApiResponse<{ contributions?: Contribution[]; summary?: any }>>(url);
+      const response = await get<ApiResponse<ContributionListShape>>(url);
 
       const contributions = response.data?.contributions ?? (
         Array.isArray(response.data) ? response.data : []
@@ -51,7 +68,7 @@ export function useContributions(filters?: ContributionFilters) {
           page: filters?.page ?? 1,
           limit: filters?.limit ?? 20,
           total: contributions.length,
-          totalPages: 1,
+          totalPages: contributions.length === 0 ? 0 : Math.ceil(contributions.length / (filters?.limit ?? 20)),
         },
       };
     },
@@ -69,7 +86,7 @@ export function useCreateContribution() {
     queryKeys: [["contributions"]],
     dedupeKey: (vars) => `create-contribution-${vars.circleId}-${vars.amount}`,
     applyOptimistic: (variables, tempId, qc) => {
-      qc.setQueriesData({ queryKey: ["contributions"] }, (old: any) => {
+      qc.setQueriesData<ContributionsCache>({ queryKey: ["contributions"] }, (old) => {
         if (!old) return old;
         const newContrib: Contribution = {
           id: tempId,
@@ -81,14 +98,14 @@ export function useCreateContribution() {
           onTime: true,
           createdAt: new Date().toISOString(),
         };
+        if (Array.isArray(old)) {
+          return [newContrib, ...old];
+        }
         if (Array.isArray(old.contributions)) {
           return {
             ...old,
             contributions: [newContrib, ...old.contributions],
           };
-        }
-        if (Array.isArray(old)) {
-          return [newContrib, ...old];
         }
         return old;
       });

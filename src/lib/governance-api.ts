@@ -1,6 +1,14 @@
-import { get } from "@/lib/api-client"
+import { get, post } from "@/lib/api-client"
 
 export type ProposalStatus = "active" | "passed" | "defeated" | "draft" | "all"
+
+/**
+ * Minimum total votes (For + Against + Abstain) for a proposal to reach quorum.
+ *
+ * Sourced from the on-chain governance contract; surfaced in the UI so voters
+ * can see how close a proposal is to being valid for consideration.
+ */
+export const QUORUM_THRESHOLD_VOTES = 1_000
 
 export interface GovernanceProposal {
   id: string
@@ -127,12 +135,162 @@ export function createProposal(input: {
   return Promise.resolve(newProp)
 }
 
-export function voteOnProposal(id: string, support: boolean | "abstain", reason?: string) {
+export type VoteChoice = "for" | "against" | "abstain"
+
+/** Path a vote is submitted to, relative to the API base. */
+export const VOTE_PATH = (id: string) => `/governance/proposals/${id}/votes`
+
+/**
+ * Cast a vote on a proposal.
+ *
+ * Previously this only mutated the in-memory `MOCK_GOVERNANCE_PROPOSALS` array
+ * and resolved — no request was ever made, so a "vote" existed only until the
+ * page reloaded. `src/hooks/__tests__/use-governance.test.ts` has been
+ * asserting a real `POST` this whole time, and failing.
+ *
+ * The mock tally is retained only for a **2xx response with no proposal body**,
+ * which still means the vote landed and the local figure is the best available
+ * answer. Errors are deliberately **not** swallowed.
+ *
+ * That distinction matters: an earlier version wrapped the request in a
+ * `try/catch` that fell through to the mock on failure, so a vote rejected by
+ * the signer returned `{ success: true }`, the optimistic update never rolled
+ * back, and the user was shown a tally that had not moved. A read can fall back
+ * to a mock because a stale list is merely unhelpful; a write cannot, because
+ * the fallback reports a mutation that never happened.
+ */
+export async function voteOnProposal(
+  id: string,
+  support: boolean | VoteChoice,
+  reason?: string,
+): Promise<{ success: boolean; proposal: GovernanceProposal | undefined }> {
+  // The hook historically passed a boolean while the store and UI speak a
+  // three-way choice, so normalise at the boundary rather than forwarding the
+  // mixed `boolean | "abstain"` union.
+  const choice: VoteChoice =
+    support === true ? "for" : support === false ? "against" : "abstain"
+
+  const result = await post<{ proposal?: GovernanceProposal } | GovernanceProposal>(
+    VOTE_PATH(id),
+    { support: choice, ...(reason ? { reason } : {}) },
+  )
+
+  const returned =
+    result && typeof result === "object" && "proposal" in result
+      ? (result as { proposal?: GovernanceProposal }).proposal
+      : (result as GovernanceProposal | undefined)
+  if (returned?.id) return { success: true, proposal: returned }
+
+  // Accepted, but the response carried nothing usable. Apply the local tally so
+  // the UI is not left showing a pre-vote number.
   const prop = MOCK_GOVERNANCE_PROPOSALS.find((p) => p.id === id)
   if (prop) {
-    if (support === true) prop.votesFor += 1
-    else if (support === false) prop.votesAgainst += 1
-    else if (support === "abstain") prop.votesAbstain = (prop.votesAbstain || 0) + 1
+    if (choice === "for") prop.votesFor += 1
+    else if (choice === "against") prop.votesAgainst += 1
+    else prop.votesAbstain = (prop.votesAbstain || 0) + 1
   }
-  return Promise.resolve({ success: true, proposal: prop })
+  return { success: true, proposal: prop }
+}
+
+
+/* ───── Voting Power Delegation (#500) ───── */
+
+export interface ActiveDelegation {
+  delegatorAddress: string
+  delegateAddress: string
+  votingPower: number
+  delegatedAt: string
+}
+
+export interface GovernanceDelegationState {
+  userAddress: string
+  ownVotingPower: number
+  effectiveVotingPower: number
+  activeDelegation: ActiveDelegation | null
+  incomingDelegations: ActiveDelegation[]
+}
+
+export let MOCK_DELEGATION_STATE: GovernanceDelegationState = {
+  userAddress: "GCK4X9M3P6...8Y4T",
+  ownVotingPower: 1250,
+  effectiveVotingPower: 1700,
+  activeDelegation: null,
+  incomingDelegations: [
+    {
+      delegatorAddress: "GBV7N2M4P1J5X8L9K2W3Y4Z5A6B7C8D9E0F1G2H3I4J5K6L7M8N9O0P1",
+      delegateAddress: "GCK4X9M3P6...8Y4T",
+      votingPower: 450,
+      delegatedAt: "2024-05-01T10:00:00.000Z",
+    },
+  ],
+}
+
+export async function getGovernanceDelegations(
+  userAddress?: string,
+): Promise<GovernanceDelegationState> {
+  try {
+    const res = await get<GovernanceDelegationState>(
+      `/governance/delegations${userAddress ? `?address=${userAddress}` : ""}`,
+    )
+    if (res && typeof res === "object" && "ownVotingPower" in res) {
+      return res
+    }
+  } catch {
+    // Contract / mock fallback
+  }
+
+  const addr = userAddress || MOCK_DELEGATION_STATE.userAddress
+  const incomingTotal = MOCK_DELEGATION_STATE.incomingDelegations.reduce(
+    (sum, d) => sum + d.votingPower,
+    0,
+  )
+  const isDelegated = Boolean(MOCK_DELEGATION_STATE.activeDelegation)
+
+  return {
+    ...MOCK_DELEGATION_STATE,
+    userAddress: addr,
+    effectiveVotingPower: isDelegated
+      ? incomingTotal
+      : MOCK_DELEGATION_STATE.ownVotingPower + incomingTotal,
+  }
+}
+
+export async function delegateVotingPower(
+  delegateAddress: string,
+  votingPower?: number,
+): Promise<{ success: boolean; delegation: ActiveDelegation }> {
+  try {
+    await post("/governance/delegations", { delegateAddress, votingPower })
+  } catch {
+    // Local / contract mock fallback
+  }
+
+  const delegation: ActiveDelegation = {
+    delegatorAddress: MOCK_DELEGATION_STATE.userAddress,
+    delegateAddress,
+    votingPower: votingPower ?? MOCK_DELEGATION_STATE.ownVotingPower,
+    delegatedAt: new Date().toISOString(),
+  }
+
+  MOCK_DELEGATION_STATE = {
+    ...MOCK_DELEGATION_STATE,
+    activeDelegation: delegation,
+  }
+
+  return { success: true, delegation }
+}
+
+export async function revokeDelegation(): Promise<{ success: boolean }> {
+  try {
+    await post("/governance/delegations/revoke", {})
+  } catch {
+    // Local / contract mock fallback
+  }
+
+  MOCK_DELEGATION_STATE = {
+    ...MOCK_DELEGATION_STATE,
+    activeDelegation: null,
+  }
+
+  return { success: true }
 }

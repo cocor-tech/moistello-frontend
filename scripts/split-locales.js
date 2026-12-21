@@ -19,3 +19,14 @@ for (const code of codes) {
 }
 
 process.stdout.write(`Done: ${codes.length} locales in public/locales/\n`)
+
+// The client fetches /locale/{code}.json at runtime when the user switches
+// language (see src/lib/locale/context.tsx). The hand-maintained dictionaries
+// must be mirrored there too, or a client-side switch serves a stale subset and
+// missing keys render as raw key strings (#927).
+const flatDst = path.join(__dirname, "..", "public", "locale")
+if (!fs.existsSync(flatDst)) fs.mkdirSync(flatDst, { recursive: true })
+for (const [code, dictionary] of [["en", en], ["fr", fr]]) {
+  fs.writeFileSync(path.join(flatDst, `${code}.json`), JSON.stringify(dictionary))
+}
+process.stdout.write(`Synced public/locale/en.json and public/locale/fr.json\n`)

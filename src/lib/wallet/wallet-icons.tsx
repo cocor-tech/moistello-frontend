@@ -1,12 +1,12 @@
 "use client"
 
 import { useState, type ReactNode } from "react"
-import { QrCode, Usb, Fingerprint, Wallet, type LucideIcon } from "lucide-react"
+import { QrCode, Usb, ScanFace, Wallet, type LucideIcon } from "lucide-react"
 
 const LUCIDE_ICONS: Record<string, LucideIcon> = {
   walletconnect: QrCode,
   ledger: Usb,
-  passkey: Fingerprint,
+  passkey: ScanFace,
   freighter: Wallet,
   rabet: Wallet,
   xbull: Wallet,
@@ -67,3 +67,12 @@ export function WalletIcon({ id, name, className, size = "md" }: WalletIconProps
     </span>
   )
 }
+
+// ... inside component:
+<Image
+  src={iconUrl}
+  alt={`${walletName} wallet logo`}
+  width={24}
+  height={24}
+  className="h-6 w-6 object-contain"
+/>

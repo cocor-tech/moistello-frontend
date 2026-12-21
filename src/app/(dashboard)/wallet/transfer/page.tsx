@@ -2,18 +2,16 @@
 
 import { useState, Suspense } from "react"
 import { useSearchParams } from "next/navigation"
-import {
-  ArrowLeft,
-  CheckCircle2,
-  AlertCircle,
-  ArrowRight,
-} from "lucide-react"
+import { ArrowLeft, CircleAlert, ArrowRight } from "lucide-react"
 import { PageHeader } from "@/components/shared/page-header"
 import { Button, ButtonLink } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useUIStore } from "@/stores/ui-store"
 import { post } from "@/lib/api-client"
 import { formatAddress } from "@/lib/formatters"
+import { TransferConfirmation } from "./components/TransferConfirmation"
+
+import { useSubmitGuard } from "@/hooks/use-submit-guard"
 
 function WalletTransferContent() {
   const searchParams = useSearchParams()
@@ -26,7 +24,7 @@ function WalletTransferContent() {
   const [currency, setCurrency] = useState<"USDC" | "XLM">("USDC")
   const [memo, setMemo] = useState("")
   const [step, setStep] = useState<"form" | "confirm" | "success">("form")
-  const [isSubmitting, setIsSubmitting] = useState(false)
+  const { guard, isPending: isSubmitting, idempotencyKey } = useSubmitGuard()
   const [error, setError] = useState<string | null>(null)
   const [txnHash, setTxnHash] = useState<string | null>(null)
 
@@ -65,26 +63,31 @@ function WalletTransferContent() {
     }
   }
 
-  const handleConfirm = async () => {
-    setIsSubmitting(true)
+  const handleConfirm = guard(async () => {
     setError(null)
     try {
-      const res = await post<{ txnHash?: string }>("/api/wallet/transfer", {
-        recipient,
-        amount: parseFloat(amount),
-        currency,
-        memo,
-      })
+      const res = await post<{ txnHash?: string }>(
+        "/api/wallet/transfer",
+        {
+          recipient,
+          amount: parseFloat(amount),
+          currency,
+          memo,
+        },
+        {
+          headers: {
+            "x-idempotency-key": idempotencyKey,
+          },
+        }
+      )
       setTxnHash(res.txnHash || "tx_mock_hash_stellar")
       setStep("success")
       addToast({ type: "success", title: "Transfer completed successfully" })
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Transfer failed. Please try again.")
       setStep("form")
-    } finally {
-      setIsSubmitting(false)
     }
-  }
+  })
 
   return (
     <div data-testid="wallet-transfer-page" className="max-w-2xl mx-auto space-y-8 pb-12">
@@ -100,7 +103,7 @@ function WalletTransferContent() {
 
       {error && (
         <div role="alert" className="p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 flex items-center gap-3">
-          <AlertCircle className="w-5 h-5 flex-shrink-0" />
+          <CircleAlert className="w-5 h-5 flex-shrink-0" />
           <p className="text-sm">{error}</p>
         </div>
       )}
@@ -202,6 +205,7 @@ function WalletTransferContent() {
             <Button
               onClick={handleConfirm}
               disabled={isSubmitting}
+              isLoading={isSubmitting}
               className="w-1/2"
             >
               {isSubmitting ? "Sending..." : "Confirm & Send"}
@@ -210,19 +214,18 @@ function WalletTransferContent() {
         </div>
       )}
 
-      {step === "success" && (
-        <div className="glass-card p-8 rounded-3xl text-center space-y-6">
-          <div className="w-16 h-16 bg-emerald-500/10 text-emerald-400 rounded-full flex items-center justify-center mx-auto">
-            <CheckCircle2 className="w-8 h-8" />
-          </div>
-          <h3 className="text-2xl font-heading font-semibold">Transfer Successful!</h3>
-          <p className="text-muted-foreground text-sm">
-            Your transaction has been submitted to the Stellar network.
-          </p>
-          <div className="p-3 bg-muted/30 rounded-xl font-mono text-xs break-all">
-            Txn Hash: {txnHash}
-          </div>
-          <ButtonLink href="/wallet" className="w-full mt-4">Return to Wallet</ButtonLink>
+      {step === "success" && txnHash && (
+        <div
+          data-testid="transfer-success-step"
+          className="overflow-hidden rounded-3xl border border-border/50 bg-card"
+        >
+          <TransferConfirmation
+            txnHash={txnHash}
+            amount={amount}
+            currency={currency}
+            recipient={recipient}
+            networkFee={networkFee}
+          />
         </div>
       )}
     </div>

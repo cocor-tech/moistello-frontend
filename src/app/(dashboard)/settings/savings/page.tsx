@@ -88,7 +88,7 @@ export default function SavingsSettingsPage() {
       {/* Header with border accent */}
       <div className="border-l-4 border-l-aurora-violet pl-5 mb-8">
         <div className="flex items-center gap-3 mb-2">
-          <Link href="/settings" className="text-muted-foreground hover:text-foreground transition-colors" aria-label="Back to settings">
+          <Link href="/settings" className="text-muted-foreground hover:text-foreground transition-colors" aria-label={t("common.backToSettings")}>
             <ArrowLeft className="h-5 w-5" />
           </Link>
           <h1 className="font-heading text-xl font-bold text-foreground">{t("settings.savings")}</h1>
@@ -177,7 +177,7 @@ export default function SavingsSettingsPage() {
               min={1}
               value={localSettings.defaultTargetAmount}
               onChange={(e) => setLocalSettings((s) => ({ ...s, defaultTargetAmount: Number(e.target.value) }))}
-              className="w-32 rounded-lg border border-white/10 bg-white/[0.02] px-4 py-2.5 text-sm text-foreground focus:border-aurora-violet/50 focus:outline-none transition-colors"
+              className="w-32 rounded-lg border border-white/10 bg-white/[0.02] px-4 py-2.5 text-sm text-foreground focus:border-foreground focus:outline-none transition-colors"
             />
             <span className="text-sm text-muted-foreground">USD</span>
           </div>

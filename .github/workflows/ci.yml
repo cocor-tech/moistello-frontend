@@ -33,7 +33,20 @@ jobs:
             nextjs-${{ runner.os }}-
       - run: npm ci
       - run: npm run lint
-      - run: npx tsc --noEmit
+      - run: npm run typecheck
+      # ── SEO route audit ────────────────────────────────────────────────────
+      # Proves every public route in src/app ships a unique meta description
+      # and OpenGraph/Twitter tags, and that the sitemap only advertises
+      # indexable routes. Static analysis of the route tree, so it needs no
+      # production build and fails on the offending commit rather than after a
+      # deploy. The same rules run under vitest in src/lib/seo/__tests__.
+      - name: Audit SEO metadata on public routes
+        run: npm run audit:seo
+      # ── i18n untranslated keys audit ───────────────────────────────────────
+      # Scans for translation keys referenced in code but absent from locale files,
+      # ensuring new keys are not silently un-translated.
+      - name: Detect untranslated i18n keys
+        run: npm run audit:i18n
       - run: npm run test -- --run
       # ── Coverage gate ──────────────────────────────────────────────────────
       # Runs vitest with the v8 coverage provider and enforces the thresholds
@@ -47,8 +60,8 @@ jobs:
       # The thresholds gate critical paths: auth, wallet, crypto, verification.
       - name: Coverage (vitest --coverage)
         run: npx vitest run --coverage
-        # perFile: false means a single aggregate check rather than per-file,
-        # keeping the gate stable as new files are added incrementally.
+      # perFile: true ensures a new untested source file cannot be hidden by
+      # unrelated high-coverage files in the aggregate.
         env:
           CI: true
 
@@ -117,3 +130,9 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7

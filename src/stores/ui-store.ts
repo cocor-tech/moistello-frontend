@@ -7,6 +7,8 @@ type Theme = "light" | "dark" | "system";
 type Density = "comfortable" | "compact";
 type FontSize = "small" | "medium" | "large";
 
+export type { Theme, Density, FontSize };
+
 export type ToastType = "success" | "error" | "warning" | "info";
 
 export interface Toast {
@@ -15,6 +17,7 @@ export interface Toast {
   title: string;
   description?: string;
   duration?: number;
+  requestId?: string;
 }
 
 interface UIState {
@@ -22,6 +25,11 @@ interface UIState {
   density: Density;
   fontSize: FontSize;
   sidebarOpen: boolean;
+  /**
+   * Transient flag for the Cmd+K palette. Deliberately excluded from
+   * `partialize` so a reload never restores an open palette.
+   */
+  commandPaletteOpen: boolean;
   toasts: Toast[];
 }
 
@@ -32,6 +40,8 @@ interface UIActions {
   setFontSize: (fontSize: FontSize) => void;
   toggleSidebar: () => void;
   setSidebarOpen: (open: boolean) => void;
+  setCommandPaletteOpen: (open: boolean) => void;
+  toggleCommandPalette: () => void;
   addToast: (toast: Omit<Toast, "id">) => void;
   removeToast: (id: string) => void;
 }
@@ -58,6 +68,17 @@ const MAX_TOASTS = 5;
  */
 const toastDismissTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
+/*
+ * Recent toast signatures map to deduplicate parallel error toasts.
+ * Keys are `${toast.type}:${toast.title}:${toast.description || ''}`.
+ */
+const recentToastSignatures = new Map<string, number>();
+const DEDUPLICATION_WINDOW_MS = 5000;
+
+export function clearToastDeduplication(): void {
+  recentToastSignatures.clear();
+}
+
 type UIStore = UIState & UIActions;
 
 export const useUIStore = create<UIStore>()(
@@ -67,6 +88,7 @@ export const useUIStore = create<UIStore>()(
       density: "comfortable",
       fontSize: "medium",
       sidebarOpen: false,
+      commandPaletteOpen: false,
       toasts: [],
 
       toggleTheme: () => {
@@ -89,8 +111,24 @@ export const useUIStore = create<UIStore>()(
 
       setSidebarOpen: (open: boolean) => set({ sidebarOpen: open }),
 
+      setCommandPaletteOpen: (open: boolean) => set({ commandPaletteOpen: open }),
+
+      toggleCommandPalette: () =>
+        set((state) => ({ commandPaletteOpen: !state.commandPaletteOpen })),
+
       addToast: (toast: Omit<Toast, "id">) => {
-        const id = `toast-${Date.now()}-${++toastIdCounter}`;
+        const now = Date.now();
+        const signature = `${toast.type}:${toast.title}:${toast.description || ""}`;
+        const lastSeen = recentToastSignatures.get(signature);
+
+        if (lastSeen && now - lastSeen < DEDUPLICATION_WINDOW_MS) {
+          // Ignore duplicate toast within the deduplication window (5s)
+          return;
+        }
+
+        recentToastSignatures.set(signature, now);
+
+        const id = `toast-${now}-${++toastIdCounter}`;
         const newToast: Toast = { ...toast, id };
         set((state) => {
           // Evict the oldest toast(s) once the stack would exceed the cap, so

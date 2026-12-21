@@ -1,30 +1,9 @@
-import { Metadata } from "next"
+import type { Metadata } from "next"
+import { buildRouteMetadata } from "@/lib/seo/route-metadata"
 import { PublicLayout } from "@/components/layout/public-layout"
 import { SearchForm } from "./search-form"
-import { TicketForm } from "./ticket-form"
-import { TicketLookup } from "./ticket-lookup"
-
-export const metadata: Metadata = {
-  title: "Support - Moistello",
-  description: "Moistello support center. Get help with passkey sign-in, auto-created Stellar wallets, savings circles, USDC contributions, and MoiScore reputation. Zero fees, no KYC required.",
-  keywords: "moistello, support, help, stellar, passkey, biometric, auto-wallet, WebAuthn, savings circles, USDC, MoiScore, contact, ticket, FAQ",
-  authors: [{ name: "Nekwachukwu Ucheokoye" }],
-  creator: "Moistello",
-  publisher: "Moistello",
-  alternates: { canonical: "/support" },
-  robots: { index: true, follow: true },
-  openGraph: {
-    type: "website",
-    locale: "en_US",
-    url: "https://moistello.com/support",
-    siteName: "Moistello",
-    title: "Support - Moistello",
-    description: "Get help with Moistello's passkey-based savings circles, auto-wallet, and USDC contributions on Stellar blockchain.",
-    images: [{ url: "/logo.jpg", width: 1200, height: 630, alt: "Support - Moistello" }],
-  },
-  twitter: { card: "summary_large_image", title: "Support - Moistello", description: "Get help with Moistello passkey savings platform on Stellar.", images: ["/logo.jpg"] },
-}
-
+import { TicketFormTrigger } from "./ticket-form-trigger"
+import { TicketLookup } from "./ticket-lookup-client"
 import Link from "next/link"
 
 const quickLinks = [
@@ -50,6 +29,8 @@ const quickLinks = [
     iconColor: "text-premium-gold bg-premium-gold/15",
   },
 ]
+
+export const metadata: Metadata = buildRouteMetadata("/support")
 
 export default function SupportPage() {
   return (
@@ -123,7 +104,7 @@ export default function SupportPage() {
                   </p>
                 </div>
               </div>
-              <TicketForm />
+              <TicketFormTrigger />
             </div>
 
             {/* Track ticket */}
@@ -156,7 +137,7 @@ export default function SupportPage() {
                   Submit a Ticket
                 </h2>
               </div>
-              <TicketForm />
+              <TicketFormTrigger />
             </div>
 
             <div className="rounded-2xl bg-card/60 backdrop-blur-xl border border-white/10 p-5">

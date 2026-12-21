@@ -1,8 +1,8 @@
-import { renderHook, waitFor, act } from "@testing-library/react"
+import { renderHook, act } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { useContributions, useCreateContribution } from "../use-contributions"
+import { useCreateContribution } from "../use-contributions"
 import { createQueryWrapper } from "./test-utils"
-import { get, post } from "@/lib/api-client"
+import { post } from "@/lib/api-client"
 
 vi.mock("@/lib/api-client", () => ({
   get: vi.fn(),

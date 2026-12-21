@@ -2,8 +2,6 @@ import React from "react"
 import { describe, expect, it } from "vitest"
 import { render, screen } from "@testing-library/react"
 import type { Payout, Circle } from "@/types"
-import { LocaleProvider } from "@/lib/locale/context"
-import en from "@/lib/locale/en.json"
 import { UpcomingPayoutsWidget } from "../upcoming-payouts-widget"
 
 const circle = { id: "circle-1", name: "Ethereum Builders", currency: "USDC" } as unknown as Circle

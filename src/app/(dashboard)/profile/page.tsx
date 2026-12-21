@@ -13,7 +13,7 @@ import {
   Link as LinkIcon,
   CircleDot,
   Trophy,
-  ArrowUpCircle,
+  CircleArrowUp,
   Globe,
   PiggyBank,
 } from "lucide-react"
@@ -27,6 +27,7 @@ import { EmptyState } from "@/components/shared/empty-state"
 import { PageHeader } from "@/components/shared/page-header"
 import { cn } from "@/lib/cn"
 import { formatAddress, formatDate } from "@/lib/formatters"
+import { AvatarUploader } from "./components/AvatarUploader"
 
 const container = {
   hidden: { opacity: 0 },
@@ -165,9 +166,10 @@ export default function ProfilePage() {
           variants={item}
           className="glass-premium rounded-2xl p-6 flex flex-col items-center gap-4"
         >
-          <div className="flex h-24 w-24 items-center justify-center rounded-full gradient-bg text-white font-mono text-3xl font-bold shrink-0 shadow-lg">
-            {avatarInitial}
-          </div>
+          <AvatarUploader
+            initial={avatarInitial}
+            avatarUrl={(user as unknown as Record<string, string>)?.avatarUrl}
+          />
 
           {isEditing ? (
             <div className="w-full max-w-sm space-y-4">
@@ -210,7 +212,7 @@ export default function ProfilePage() {
           {[
             { label: "Circles Joined", value: "0", icon: CircleDot },
             { label: "Circles Completed", value: "0", icon: Trophy },
-            { label: "Total Contributed", value: "$0", icon: ArrowUpCircle },
+            { label: "Total Contributed", value: "$0", icon: CircleArrowUp },
           ].map((stat) => (
             <div
               key={stat.label}
@@ -278,7 +280,7 @@ export default function ProfilePage() {
                 "placeholder:text-muted-foreground/50",
                 "border-b-2 border-border",
                 "transition-all duration-300 rounded-none",
-                "focus:outline-none focus:border-b-aurora-violet focus:shadow-[0_0_12px_rgb(var(--aurora-violet)/0.1)]",
+                "focus:outline-none focus:border-b-foreground focus:shadow-[0_0_12px_rgb(var(--foreground)/0.1)]",
                 "resize-none",
               )}
             />

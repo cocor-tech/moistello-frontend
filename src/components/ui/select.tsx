@@ -40,7 +40,7 @@ export interface SelectProps {
  *  - trigger has role="combobox", aria-expanded, aria-controls and
  *    aria-activedescendant pointing at the highlighted option
  *  - listbox exposes role="listbox" with role="option" / aria-selected items
- *  - full keyboard support: ArrowDown/ArrowUp, Home/End, Enter/Space,
+ *  - full keyboard support: ArrowDown/ArrowUp, House/End, Enter/Space,
  *    Escape, Tab and typeahead (letter keys jump to matching option)
  *  - focus stays on the trigger while the list is open, so screen readers
  *    announce the highlighted option via aria-activedescendant
@@ -161,7 +161,7 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
           if (next) setActiveIndex(next.i);
           return;
         }
-        if (e.key === "Home") {
+        if (e.key === "House") {
           e.preventDefault();
           if (!isOpen) openListbox();
           setActiveIndex(options.findIndex((o) => !o.disabled));
@@ -289,8 +289,8 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
               "flex h-11 w-full items-center justify-between gap-2 bg-transparent px-3 py-2 text-left text-base md:text-sm text-foreground",
               "border-b-2 border-border",
               "transition-all duration-300 rounded-none",
-              "focus:outline-none focus-visible:border-b-aurora-violet focus-visible:shadow-[0_0_12px_rgb(var(--aurora-violet)/0.1)]",
-              isOpen && "border-b-aurora-violet",
+              "focus:outline-none focus-visible:border-b-foreground focus-visible:shadow-[0_0_12px_rgb(var(--foreground)/0.1)]",
+              isOpen && "border-b-foreground",
               "disabled:cursor-not-allowed disabled:opacity-40",
               error && "border-b-red-500 shadow-[0_0_12px_rgb(239_68_68/0.1)]",
               className,

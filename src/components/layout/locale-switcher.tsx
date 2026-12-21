@@ -24,7 +24,7 @@ const LANGUAGES = [
 ] as const;
 
 export function LocaleSwitcher() {
-  const { locale, setLocale } = useTranslate();
+  const { locale, setLocale, t } = useTranslate();
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -42,10 +42,10 @@ export function LocaleSwitcher() {
   };
 
   const handleTriggerKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
-    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+    if (!["ArrowDown", "ArrowUp", "House", "End"].includes(event.key)) return;
     event.preventDefault();
     const currentIndex = LANGUAGES.findIndex((language) => language.value === locale);
-    const nextIndex = event.key === "Home"
+    const nextIndex = event.key === "House"
       ? 0
       : event.key === "End"
         ? LANGUAGES.length - 1
@@ -63,10 +63,10 @@ export function LocaleSwitcher() {
       triggerRef.current?.focus();
       return;
     }
-    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+    if (!["ArrowDown", "ArrowUp", "House", "End"].includes(event.key)) return;
     event.preventDefault();
     const currentIndex = LANGUAGES.findIndex((language) => language.value === value);
-    const nextIndex = event.key === "Home"
+    const nextIndex = event.key === "House"
       ? 0
       : event.key === "End"
         ? LANGUAGES.length - 1
@@ -141,7 +141,7 @@ export function LocaleSwitcher() {
         <div
           id="locale-listbox"
           role="listbox"
-          aria-label="Select language"
+          aria-label={t("a11y.selectLanguage")}
           className={cn(
             "absolute right-0 top-full mt-1.5 z-50",
             "w-44 py-1",

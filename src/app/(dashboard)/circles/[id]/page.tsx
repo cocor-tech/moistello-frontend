@@ -21,20 +21,35 @@ import {
 } from "@/hooks/use-circles";
 import { useCirclePayouts } from "@/hooks/use-payouts";
 import { useAuth } from "@/hooks/use-auth";
+import { useSubmitGuard } from "@/hooks/use-submit-guard";
 import { useUIStore } from "@/stores/ui-store";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button, ButtonLink } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { formatCurrency } from "@/lib/formatters";
+import dynamic from "next/dynamic";
 import { CircleMembersPreview } from "./circle-members-preview";
+import { PrintSummaryButton } from "./print/print-summary-button";
 import { CircleStatCards } from "./circle-stat-cards";
 import { CircleRoundTimeline } from "./circle-round-timeline";
 import { CirclePayoutsList } from "./circle-payouts-list";
-import { CircleContributeModal } from "./circle-contribute-modal";
-import { CircleInviteModal } from "./circle-invite-modal";
-import { CircleJoinCodeModal } from "./circle-join-code-modal";
 import { useInviteGeneration } from "./use-invite-generation";
+
+const CircleContributeModal = dynamic(
+  () => import("./circle-contribute-modal").then((m) => m.CircleContributeModal),
+  { ssr: false }
+);
+
+const CircleInviteModal = dynamic(
+  () => import("./circle-invite-modal").then((m) => m.CircleInviteModal),
+  { ssr: false }
+);
+
+const CircleJoinCodeModal = dynamic(
+  () => import("./circle-join-code-modal").then((m) => m.CircleJoinCodeModal),
+  { ssr: false }
+);
 
 const CIRCLE_SUB_NAV = (circleId: string, isOrganizer: boolean) => [
   { href: `/circles/${circleId}/activity`, label: "Activity" },
@@ -67,12 +82,12 @@ export default function CircleDetailPage() {
   const addToast = useUIStore((s) => s.addToast);
 
   const [showContributeModal, setShowContributeModal] = useState(false);
-  const [joinLoading, setJoinLoading] = useState(false);
+  const { guard: guardJoin, isPending: joinLoading } = useSubmitGuard();
   const [joinError, setJoinError] = useState<string | null>(null);
 
   const [showJoinCodeModal, setShowJoinCodeModal] = useState(false);
   const [joinCodeValue, setJoinCodeValue] = useState("");
-  const [joinCodeLoading, setJoinCodeLoading] = useState(false);
+  const { guard: guardJoinCode, isPending: joinCodeLoading } = useSubmitGuard();
   const [joinCodeError, setJoinCodeError] = useState<string | null>(null);
 
   const invite = useInviteGeneration(circleId);
@@ -86,33 +101,26 @@ export default function CircleDetailPage() {
     (circle.status === "pending" || circle.status === "active");
   const canContribute = isMember && circle?.status === "active";
 
-  const handleJoin = async () => {
-    setJoinLoading(true);
+  const handleJoin = guardJoin(async () => {
     setJoinError(null);
     try {
       await joinCircle.mutateAsync({ circleId });
-      setJoinLoading(false);
     } catch (err: unknown) {
       const msg =
         (err as { response?: { data?: { error?: string } } })?.response?.data
           ?.error ??
         (err instanceof Error ? err.message : "Failed to join circle");
       setJoinError(msg);
-      setJoinLoading(false);
     }
-  };
+  });
 
-  const handleJoinWithCode = async () => {
+  const handleJoinWithCode = guardJoinCode(async () => {
     if (!joinCodeValue.trim()) return;
-    setJoinCodeLoading(true);
     setJoinCodeError(null);
     try {
       await joinCircle.mutateAsync({
         circleId,
-        payload: { inviteCode: joinCodeValue.trim() } as Record<
-          string,
-          unknown
-        >,
+        payload: { inviteCode: joinCodeValue.trim() },
       });
       setShowJoinCodeModal(false);
       setJoinCodeValue("");
@@ -122,10 +130,8 @@ export default function CircleDetailPage() {
           ?.error ??
         (err instanceof Error ? err.message : "Invalid invite code");
       setJoinCodeError(msg);
-    } finally {
-      setJoinCodeLoading(false);
     }
-  };
+  });
 
   const handleContribute = () => {
     if (!circle) return;
@@ -206,15 +212,16 @@ export default function CircleDetailPage() {
             >
               {circle.status}
             </Badge>
-            {isOrganizer && (
-              <ButtonLink href={`/circles/${circleId}/settings`}
-                  variant="outline"
-                  size="sm"
-                  leftIcon={<Settings className="h-4 w-4" />}
-                >
-                  Manage
-                </ButtonLink>
-            )}
+        {isOrganizer && (
+          <ButtonLink href={`/circles/${circleId}/settings`}
+              variant="outline"
+              size="sm"
+              leftIcon={<Settings className="h-4 w-4" />}
+            >
+              Manage
+            </ButtonLink>
+        )}
+        {isOrganizer && <PrintSummaryButton circleId={circleId} />}
           </div>
         }
       />
@@ -365,10 +372,11 @@ export default function CircleDetailPage() {
         isOpen={invite.isOpen}
         onClose={invite.close}
         code={invite.code}
-        copied={invite.copied}
+        inviteUrl={invite.inviteUrl}
+        expiresAt={invite.expiresAt}
+        ttlHours={invite.ttlHours}
         isError={invite.isError}
         error={invite.error}
-        onCopy={invite.copy}
       />
 
       <CircleJoinCodeModal

@@ -8,9 +8,19 @@ import { Sidebar } from "@/components/layout/sidebar";
 import { Header } from "@/components/layout/header";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { MobileMenu } from "@/components/layout/mobile-menu";
+import dynamic from "next/dynamic";
 import { useKeyboardShortcuts } from "@/hooks/use-keyboard-shortcuts";
-import { KeyboardShortcutsOverlay } from "@/components/shared/keyboard-shortcuts-overlay";
 import { AutoBreadcrumbs } from "@/components/shared/auto-breadcrumbs";
+
+const CommandPalette = dynamic(
+  () => import("@/components/command-palette/CommandPalette").then((m) => m.CommandPalette),
+  { ssr: false }
+);
+
+const KeyboardShortcutsOverlay = dynamic(
+  () => import("@/components/shared/keyboard-shortcuts-overlay").then((m) => m.KeyboardShortcutsOverlay),
+  { ssr: false }
+);
 
 interface DashboardLayoutProps {
   children: ReactNode;
@@ -48,8 +58,12 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
         <main
           id="main-content"
           tabIndex={-1}
+          data-print-content
           className={cn(
-            "pt-10 pb-24 px-0 lg:pl-72 lg:pr-0 min-h-screen",
+            // `pb-nav-safe` replaces `pb-24`: the 4rem that clears the floating
+            // nav pill plus the home-indicator inset, so the last card on the
+            // page is never trapped under either.
+            "pt-10 pb-nav-safe px-0 lg:pl-72 lg:pr-0 min-h-screen",
           )}
         >
           <div className="container-premium py-2.5">
@@ -59,7 +73,12 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
         </main>
         <MobileNav />
       </div>
+      {/* `data-print-hide` is belt-and-braces: the print rules also target
+          `nav`/`header`/`aside` by role and tag. Marking them explicitly
+          keeps the intent legible at the call site and survives a markup
+          change that drops the semantic element. */}
       <KeyboardShortcutsOverlay isOpen={helpOpen} onClose={closeHelp} shortcuts={shortcuts} />
+      <CommandPalette />
     </div>
   );
 }

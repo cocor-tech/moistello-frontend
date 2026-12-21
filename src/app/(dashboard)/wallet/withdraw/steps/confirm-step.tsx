@@ -1,6 +1,7 @@
+import { formatAmount } from "@/lib/formatters"
 "use client"
 
-import { Shield, AlertCircle } from "lucide-react"
+import { Shield, CircleAlert } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { NIGERIAN_BANKS } from "../banks"
 import type { WithdrawQuote } from "../types"
@@ -40,7 +41,7 @@ export function ConfirmStep({
         <div className="flex justify-between px-5 py-4">
           <span className="text-sm text-muted-foreground">Sending</span>
           <span className="text-sm font-semibold text-foreground">
-            {parseFloat(amountUsdc).toFixed(2)} {asset}
+            {formatAmount(amountUsdc)} {asset}
           </span>
         </div>
         <div className="flex justify-between px-5 py-4">
@@ -52,7 +53,7 @@ export function ConfirmStep({
         <div className="flex justify-between px-5 py-4">
           <span className="text-sm text-muted-foreground">Rate</span>
           <span className="text-sm text-foreground">
-            1 {asset} ≈ ₦{(quote.estimatedNgn / parseFloat(amountUsdc)).toFixed(2)}
+            1 {asset} ≈ ₦{formatAmount(quote.estimatedNgn / parseFloat(amountUsdc))}
           </span>
         </div>
         <div className="flex justify-between px-5 py-4">
@@ -69,7 +70,7 @@ export function ConfirmStep({
 
       {errMsg && (
         <div className="flex items-center gap-2 text-xs text-red-400 bg-red-500/10 rounded-lg px-4 py-3">
-          <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+          <CircleAlert className="h-3.5 w-3.5 shrink-0" />
           {errMsg}
         </div>
       )}

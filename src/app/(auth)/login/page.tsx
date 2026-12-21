@@ -8,16 +8,24 @@ import { loginSchema, zodResolver, type LoginInput } from "@/lib/validation"
 import { useAuthStore } from "@/stores/auth-store"
 import { useToast } from "@/hooks/use-toast"
 import { post } from "@/lib/api-client"
+import type { User } from "@/types"
+import dynamic from "next/dynamic"
 import { AuthLayout } from "@/components/auth/auth-layout"
-import { WalletSelector } from "@/components/wallet/wallet-selector"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 
+const WalletSelector = dynamic(
+  () => import("@/components/wallet/wallet-selector").then((m) => m.WalletSelector),
+  { ssr: false }
+)
+
+import { useSubmitGuard } from "@/hooks/use-submit-guard"
+
 export default function LoginPage() {
   const router = useRouter()
-  const login = useAuthStore((s) => s.login)
+  const setTokens = useAuthStore((s) => s.setTokens)
   const toast = useToast()
-  const [loading, setLoading] = useState(false)
+  const { guard, isPending: loading } = useSubmitGuard()
 
   const {
     register,
@@ -29,12 +37,13 @@ export default function LoginPage() {
   })
 
   const onSubmit = useCallback(
-    async (values: LoginInput) => {
-      setLoading(true)
+    guard(async (values: LoginInput) => {
       try {
-        const res = await post<{ token?: string; user?: any }>("/auth/login", values)
+        const res = await post<{ token?: string; refreshToken?: string; user?: User }>("/auth/login", values)
         if (res?.token) {
-          login(res.token, res.user)
+          // setTokens persists the HttpOnly session cookie the middleware gates
+          // on, so navigation must wait for it to resolve.
+          await setTokens(res.token, res.refreshToken ?? res.token, res.user)
           toast.success("Welcome back!")
           router.replace("/")
         } else {
@@ -43,11 +52,9 @@ export default function LoginPage() {
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : "Login failed"
         toast.error(msg)
-      } finally {
-        setLoading(false)
       }
-    },
-    [login, toast, router],
+    }),
+    [guard, setTokens, toast, router],
   )
 
   return (
@@ -87,7 +94,7 @@ export default function LoginPage() {
 
         <p className="text-center text-sm text-muted-foreground">
           Don&apos;t have an account?{" "}
-          <Link href="/register" className="text-aurora-violet hover:underline focus:outline-none focus:ring-2 focus:ring-aurora-violet">
+          <Link href="/register" className="text-aurora-violet hover:underline focus:outline-none focus:ring-2 focus:ring-foreground">
             Register
           </Link>
         </p>

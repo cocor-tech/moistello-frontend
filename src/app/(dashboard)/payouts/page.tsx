@@ -4,12 +4,12 @@ import { useState } from "react";
 import { PageHeader } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Award, AlertCircle } from "lucide-react";
+import { Award, CircleAlert } from "lucide-react";
 
 export default function PayoutsPage() {
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading] = useState(false);
   const [isError, setIsError] = useState(false);
-  const [payouts, setPayouts] = useState<any[]>([]);
+  const [payouts, setPayouts] = useState<unknown[]>([]);
 
   if (isLoading) {
     return (
@@ -26,7 +26,7 @@ export default function PayoutsPage() {
   if (isError) {
     return (
       <EmptyState
-        icon={<AlertCircle />}
+        icon={<CircleAlert />}
         title="Failed to load payouts"
         description="Something went wrong while retrieving your payouts. Please try again."
         action={{

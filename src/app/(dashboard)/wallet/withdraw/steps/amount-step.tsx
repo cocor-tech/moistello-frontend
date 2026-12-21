@@ -1,6 +1,7 @@
+import { formatBalance } from "@/lib/formatters"
 "use client"
 
-import { Landmark, AlertCircle } from "lucide-react"
+import { Landmark, CircleAlert } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/cn"
@@ -53,14 +54,14 @@ export function AmountStep({
               placeholder="0.00"
               autoFocus
               aria-label={`Amount to withdraw in ${asset}`}
-              className="flex-1 bg-transparent text-3xl font-bold font-heading text-foreground border-none outline-none placeholder:text-muted-foreground/30 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+              className="flex-1 rounded-md bg-transparent text-3xl font-bold font-heading text-foreground border-none outline-none focus-visible:ring-2 focus-visible:ring-aurora-violet/60 placeholder:text-muted-foreground/30 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
             />
           </div>
           {selectedWalletData && (
             <div className="flex items-center justify-between text-xs">
               <span className="text-muted-foreground">Available</span>
               <span className="text-foreground">
-                {selectedWalletData.balance.toFixed(4)} {asset}
+                {formatBalance(selectedWalletData.balance)} {asset}
               </span>
             </div>
           )}
@@ -132,7 +133,7 @@ export function AmountStep({
 
       {errMsg && (
         <div className="flex items-center gap-2 text-xs text-red-400 bg-red-500/10 rounded-lg px-4 py-3" role="alert">
-          <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+          <CircleAlert className="h-3.5 w-3.5 shrink-0" />
           {errMsg}
         </div>
       )}

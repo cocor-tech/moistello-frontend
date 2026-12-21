@@ -4,15 +4,17 @@ import { logger } from "@/lib/logger"
 import { useState, useEffect } from "react"
 import { useParams } from "next/navigation"
 import Link from "next/link"
-import { ArrowLeft, ArrowUpCircle, ArrowDownCircle, Copy, Check, ExternalLink } from "lucide-react"
+import { ArrowLeft, CircleArrowUp, CircleArrowDown, Copy, Check, ExternalLink } from "lucide-react"
 import { PageHeader } from "@/components/shared/page-header"
 import { EmptyState } from "@/components/shared/empty-state"
 import { Skeleton } from "@/components/ui/skeleton"
 import { get } from "@/lib/api-client"
 import { useUIStore } from "@/stores/ui-store"
-import { formatAddress } from "@/lib/formatters"
+import { formatAddress, formatAmount } from "@/lib/formatters"
 import { cn } from "@/lib/cn"
 import { copyToClipboard } from "@/lib/clipboard"
+import { getExplorerTxUrl } from "@/lib/explorer"
+import { STELLAR_NETWORK } from "@/lib/constants"
 
 interface TxDetail {
   id: string
@@ -25,6 +27,7 @@ interface TxDetail {
 }
 
 export default function TransactionDetailPage() {
+  const network = STELLAR_NETWORK
   const params = useParams()
   const txId = params.id as string
   const addToast = useUIStore((s) => s.addToast)
@@ -113,7 +116,7 @@ export default function TransactionDetailPage() {
     return (
       <div className="space-y-6">
         <PageHeader title="Transaction" />
-        <EmptyState icon={<ArrowUpCircle className="h-6 w-6" />} title="Transaction not found" description="This transaction does not exist." />
+        <EmptyState icon={<CircleArrowUp className="h-6 w-6" />} title="Transaction not found" description="This transaction does not exist." />
       </div>
     )
   }
@@ -139,11 +142,11 @@ export default function TransactionDetailPage() {
           "inline-flex h-14 w-14 items-center justify-center rounded-full",
           tx.type === "received" ? "bg-emerald-500/15 text-emerald-400" : "bg-aurora-violet/15 text-aurora-violet",
         )}>
-          {tx.type === "received" ? <ArrowDownCircle className="h-7 w-7" /> : <ArrowUpCircle className="h-7 w-7" />}
+          {tx.type === "received" ? <CircleArrowDown className="h-7 w-7" /> : <CircleArrowUp className="h-7 w-7" />}
         </div>
         <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">{tx.type === "received" ? "Received" : "Sent"}</p>
         <p className={cn("text-4xl font-bold font-heading", tx.type === "received" ? "text-emerald-400" : "text-foreground")}>
-          {tx.type === "received" ? "+" : "-"}${tx.amount.toFixed(2)}
+          {tx.type === "received" ? "+" : "-"}${formatAmount(tx.amount)}
         </p>
         <p className="text-sm text-muted-foreground">{tx.description}</p>
       </div>
@@ -161,7 +164,7 @@ export default function TransactionDetailPage() {
         <div className="flex items-center justify-between px-5 py-4">
           <span className="text-sm text-muted-foreground">Amount</span>
           <span className={cn("text-sm font-semibold", tx.type === "received" ? "text-emerald-400" : "text-foreground")}>
-            {tx.type === "received" ? "+" : "-"}${tx.amount.toFixed(2)} USDC
+            {tx.type === "received" ? "+" : "-"}${formatAmount(tx.amount)} USDC
           </span>
         </div>
         {tx.txnHash && (
@@ -172,7 +175,7 @@ export default function TransactionDetailPage() {
               <button type="button" onClick={copyHash} className="text-muted-foreground hover:text-foreground transition-colors" aria-label={copied ? "Transaction hash copied" : "Copy transaction hash"}>
                 {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
               </button>
-              <a href={`https://stellar.expert/explorer/testnet/tx/${tx.txnHash}`} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-aurora-cyan transition-colors" aria-label="Open transaction in Stellar Explorer">
+              <a href={getExplorerTxUrl(tx.txnHash, network)} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-aurora-cyan transition-colors" aria-label="Open transaction in Stellar Explorer">
                 <ExternalLink className="h-3.5 w-3.5" />
               </a>
             </div>

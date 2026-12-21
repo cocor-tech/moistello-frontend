@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { DollarSign, AlertTriangle } from "lucide-react";
+import { DollarSign, TriangleAlert } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/formatters";
@@ -19,6 +19,8 @@ interface CircleContributeFormProps {
   onCancel?: () => void;
 }
 
+import { useSubmitGuard } from "@/hooks/use-submit-guard";
+
 export function CircleContributeForm({
   circleId,
   circleName,
@@ -28,18 +30,17 @@ export function CircleContributeForm({
   onCancel,
 }: CircleContributeFormProps) {
   const { address: publicKey, signMessage } = useMultiWallet();
-  const [isLoading, setIsLoading] = useState(false);
+  const { guard, isPending: isLoading, idempotencyKey } = useSubmitGuard();
   const [error, setError] = useState<string | null>(null);
   const [phase, setPhase] = useState<ContributionPhase>("idle");
 
-  const handleSubmit = async () => {
+  const handleSubmit = guard(async () => {
     if (!publicKey) {
       setError("No wallet connected. Please connect a wallet first.");
       setPhase("error");
       return;
     }
 
-    setIsLoading(true);
     setError(null);
     setPhase("submitting");
 
@@ -51,9 +52,12 @@ export function CircleContributeForm({
         amount: contributionAmount,
         currency,
         walletAddress: publicKey,
+        idempotencyKey,
       };
 
-      await post("/api/contributions", payload);
+      await post("/api/contributions", payload, {
+        headers: { "x-idempotency-key": idempotencyKey },
+      });
 
       setPhase("signing");
       const message = `Moistello Contribution: ${contributionAmount} ${currency} to ${circleName} (circle: ${circleId})`;
@@ -75,10 +79,8 @@ export function CircleContributeForm({
         setError("Failed to process contribution. Please try again.");
       }
       setPhase("error");
-    } finally {
-      setIsLoading(false);
     }
-  };
+  });
 
   const statusMessage = useMemo(() => {
     switch (phase) {
@@ -128,7 +130,7 @@ export function CircleContributeForm({
 
           {error && (
             <div className="flex items-center gap-2 rounded-md bg-red-50 p-3 text-sm text-red-800">
-              <AlertTriangle className="h-4 w-4 shrink-0" />
+              <TriangleAlert className="h-4 w-4 shrink-0" />
               {error}
             </div>
           )}

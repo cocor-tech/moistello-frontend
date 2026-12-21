@@ -1,8 +1,8 @@
 "use client"
 
-import { useMemo, useState, useEffect } from "react"
+import { useCallback, useMemo, useState, useEffect } from "react"
 import Link from "next/link"
-import { ArrowUpCircle, ArrowDownCircle, Search, ChevronLeft, ChevronRight, X, DollarSign, Filter } from "lucide-react"
+import { CircleArrowUp, CircleArrowDown, Search, ChevronLeft, ChevronRight, X, DollarSign, ListFilter } from "lucide-react"
 import { useQuery } from "@tanstack/react-query"
 import { useSearchParams, useRouter, usePathname } from "next/navigation"
 import { PageHeader } from "@/components/shared/page-header"
@@ -15,7 +15,7 @@ import { formatAddress } from "@/lib/formatters"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 
-interface TxItem {
+export interface TxItem {
   id: string
   type: "sent" | "received"
   amount: number
@@ -26,12 +26,81 @@ interface TxItem {
   status?: "completed" | "pending" | "failed"
 }
 
+export type TxTypeFilter = "all" | "sent" | "received"
+export type TxSourceFilter = "all" | "contribution" | "payout"
+export type TxStatusFilter = "all" | "completed" | "pending" | "failed"
+export type TxDateRange = "all" | "7d" | "30d" | "90d"
+
+export interface TransactionFilters {
+  type: TxTypeFilter
+  source: TxSourceFilter
+  status?: TxStatusFilter
+  dateRange: TxDateRange
+  minAmount: string
+  maxAmount: string
+  search: string
+}
+
+const DATE_RANGE_DAYS: Record<Exclude<TxDateRange, "all">, number> = {
+  "7d": 7,
+  "30d": 30,
+  "90d": 90,
+}
+
+const MS_PER_DAY = 1000 * 60 * 60 * 24
+
+function parseAmountBound(value: string): number | null {
+  if (value === "" || isNaN(Number(value))) return null
+  return Number(value)
+}
+
+export function filterTransactions(
+  items: TxItem[],
+  filters: TransactionFilters,
+  now: Date | number = Date.now(),
+): TxItem[] {
+  const nowMs = now instanceof Date ? now.getTime() : now
+  const query = filters.search.trim().toLowerCase()
+  const minAmount = parseAmountBound(filters.minAmount)
+  const maxAmount = parseAmountBound(filters.maxAmount)
+
+  return items
+    .filter((tx) => {
+      if (filters.type !== "all" && tx.type !== filters.type) return false
+
+      if (filters.source !== "all" && tx.source !== filters.source) return false
+
+      if (filters.status !== undefined && filters.status !== "all" && (tx.status ?? "completed") !== filters.status) {
+        return false
+      }
+
+      if (query) {
+        const matchesId = tx.id.toLowerCase().includes(query)
+        const matchesDesc = tx.description.toLowerCase().includes(query)
+        const matchesHash = tx.txnHash?.toLowerCase().includes(query) ?? false
+        if (!matchesId && !matchesDesc && !matchesHash) return false
+      }
+
+      if (minAmount !== null && tx.amount < minAmount) return false
+      if (maxAmount !== null && tx.amount > maxAmount) return false
+
+      if (filters.dateRange !== "all") {
+        const txTime = new Date(tx.createdAt).getTime()
+        const diffDays = (nowMs - txTime) / MS_PER_DAY
+        if (diffDays > DATE_RANGE_DAYS[filters.dateRange]) return false
+      }
+
+      return true
+    })
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+}
+
 const PAGE_SIZE = 15
 
 const TYPE_OPTIONS = [
   { value: "all", label: "All Types" },
-  { value: "sent", label: "Sent", icon: ArrowUpCircle, color: "text-red-500" },
-  { value: "received", label: "Received", icon: ArrowDownCircle, color: "text-green-500" },
+  { value: "sent", label: "Sent", icon: CircleArrowUp, color: "text-red-500" },
+  { value: "received", label: "Received", icon: CircleArrowDown, color: "text-green-500" },
 ] as const
 
 const STATUS_OPTIONS = [
@@ -65,7 +134,7 @@ function FilterChipGroup<T extends string>({
 
   return (
     <div className="space-y-2">
-      <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">{label}</label>
+      <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">{label}</span>
       <div className="flex flex-wrap gap-2" role="group" aria-label={label}>
         {showAll && (
           <button
@@ -125,7 +194,7 @@ function AmountRangeFilter({
 }) {
   return (
     <div className="space-y-2">
-      <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Amount Range</label>
+      <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Amount Range</span>
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative">
           <DollarSign className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
@@ -134,7 +203,7 @@ function AmountRangeFilter({
             placeholder="Min"
             value={minAmount}
             onChange={(e) => onMinChange(e.target.value)}
-            className="w-28 pl-7 pr-3 py-1.5 text-sm bg-background border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+            className="w-28 pl-7 pr-3 py-1.5 text-sm bg-background border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-foreground"
             aria-label="Minimum amount"
           />
         </div>
@@ -146,7 +215,7 @@ function AmountRangeFilter({
             placeholder="Max"
             value={maxAmount}
             onChange={(e) => onMaxChange(e.target.value)}
-            className="w-28 pl-7 pr-3 py-1.5 text-sm bg-background border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+            className="w-28 pl-7 pr-3 py-1.5 text-sm bg-background border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-foreground"
             aria-label="Maximum amount"
           />
         </div>
@@ -183,7 +252,7 @@ function SearchInput({
         placeholder="Search by ID, hash, or description..."
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full pl-9 pr-10 py-2 text-sm bg-background border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+        className="w-full pl-9 pr-10 py-2 text-sm bg-background border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-foreground"
         aria-label="Search transactions"
       />
       {hasValue && (
@@ -213,7 +282,7 @@ function ActiveFiltersBar({
 
   return (
     <div className="flex flex-wrap items-center gap-2 p-3 bg-muted/50 rounded-lg border border-border">
-      <Filter className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+      <ListFilter className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
       <span className="text-xs font-medium text-muted-foreground">Active filters:</span>
       <div className="flex flex-wrap gap-1.5">
         {filters.map((f) => (
@@ -250,9 +319,9 @@ export default function TransactionsPage() {
 
   // Initialize state from URL params
   const [search, setSearch] = useState(searchParams.get("search") ?? "")
-  const [typeFilter, setTypeFilter] = useState((searchParams.get("type") as "all" | "sent" | "received") ?? "all")
-  const [statusFilter, setStatusFilter] = useState((searchParams.get("status") as "all" | "completed" | "pending" | "failed") ?? "all")
-  const [dateFilter, setDateFilter] = useState((searchParams.get("date") as "all" | "7d" | "30d" | "90d") ?? "all")
+  const [typeFilter, setTypeFilter] = useState<TxTypeFilter>((searchParams.get("type") as TxTypeFilter) ?? "all")
+  const [statusFilter, setStatusFilter] = useState<TxStatusFilter>((searchParams.get("status") as TxStatusFilter) ?? "all")
+  const [dateFilter, setDateFilter] = useState<TxDateRange>((searchParams.get("date") as TxDateRange) ?? "all")
   const [minAmount, setMinAmount] = useState(searchParams.get("minAmount") ?? "")
   const [maxAmount, setMaxAmount] = useState(searchParams.get("maxAmount") ?? "")
   const [currentPage, setCurrentPage] = useState(() => Number(searchParams.get("page")) || 1)
@@ -312,40 +381,19 @@ export default function TransactionsPage() {
       }
       return all.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
     },
+    staleTime: 5000,
+    refetchOnWindowFocus: true,
   })
 
   const filteredTxns = useMemo(() => {
-    return txns.filter((tx) => {
-      // Search query
-      if (search.trim()) {
-        const q = search.toLowerCase()
-        const matchesId = tx.id.toLowerCase().includes(q)
-        const matchesDesc = tx.description.toLowerCase().includes(q)
-        const matchesHash = tx.txnHash?.toLowerCase().includes(q) ?? false
-        if (!matchesId && !matchesDesc && !matchesHash) return false
-      }
-
-      // Type filter
-      if (typeFilter !== "all" && tx.type !== typeFilter) return false
-
-      // Status filter
-      if (statusFilter !== "all" && (tx.status ?? "completed") !== statusFilter) return false
-
-      // Amount filters
-      if (minAmount !== "" && !isNaN(Number(minAmount)) && tx.amount < Number(minAmount)) return false
-      if (maxAmount !== "" && !isNaN(Number(maxAmount)) && tx.amount > Number(maxAmount)) return false
-
-      // Date filters
-      if (dateFilter !== "all") {
-        const txDate = new Date(tx.createdAt).getTime()
-        const now = Date.now()
-        const diffDays = (now - txDate) / (1000 * 60 * 60 * 24)
-        if (dateFilter === "7d" && diffDays > 7) return false
-        if (dateFilter === "30d" && diffDays > 30) return false
-        if (dateFilter === "90d" && diffDays > 90) return false
-      }
-
-      return true
+    return filterTransactions(txns, {
+      type: typeFilter,
+      source: "all",
+      status: statusFilter,
+      dateRange: dateFilter,
+      minAmount,
+      maxAmount,
+      search,
     })
   }, [txns, search, typeFilter, statusFilter, dateFilter, minAmount, maxAmount])
 
@@ -443,41 +491,45 @@ export default function TransactionsPage() {
 
   const columns: DataTableColumn<TxItem>[] = [
     {
-      key: "type",
+      id: "type",
       header: "Type",
+      label: "Type",
       cell: (tx) => (
         <div className="flex items-center gap-2">
           {tx.type === "sent" ? (
-            <ArrowUpCircle className="h-5 w-5 text-red-500" />
+            <CircleArrowUp className="h-5 w-5 text-red-500" />
           ) : (
-            <ArrowDownCircle className="h-5 w-5 text-green-500" />
+            <CircleArrowDown className="h-5 w-5 text-green-500" />
           )}
           <span className="capitalize font-medium">{tx.type}</span>
         </div>
       ),
     },
     {
-      key: "description",
+      id: "description",
       header: "Description",
+      label: "Description",
       cell: (tx) => (
         <div>
           <p className="font-medium text-foreground">{tx.description}</p>
-          {tx.txnHash && <p className="text-xs text-muted-foreground font-mono">{formatAddress(tx.txnHash, 6, 4)}</p>}
+          {tx.txnHash && <p className="text-xs text-muted-foreground font-mono">{formatAddress(tx.txnHash)}</p>}
         </div>
       ),
     },
     {
-      key: "amount",
+      id: "amount",
       header: "Amount",
+      label: "Amount",
       cell: (tx) => (
         <span className={cn("font-semibold", tx.type === "sent" ? "text-red-600 dark:text-red-400" : "text-green-600 dark:text-green-400")}>
-          {tx.type === "sent" ? "-" : "+"}${tx.amount.toFixed(2)}
+          {tx.type === "sent" ? "-" : "+"}${formatAmount(tx.amount)}
         </span>
       ),
     },
     {
-      key: "status",
+      id: "status",
       header: "Status",
+      label: "Status",
       cell: (tx) => {
         const st = tx.status ?? "completed"
         return (
@@ -488,8 +540,9 @@ export default function TransactionsPage() {
       },
     },
     {
-      key: "createdAt",
+      id: "createdAt",
       header: "Date",
+      label: "Date",
       cell: (tx) => (
         <span className="text-sm text-muted-foreground">
           {tx.createdAt ? new Date(tx.createdAt).toLocaleDateString() : "-"}
@@ -497,8 +550,9 @@ export default function TransactionsPage() {
       ),
     },
     {
-      key: "actions",
-      header: "",
+      id: "actions",
+      header: "Detail",
+      label: "Detail",
       cell: (tx) => (
         <Link
           href={`/wallet/transactions/${tx.id}`}
@@ -511,7 +565,7 @@ export default function TransactionsPage() {
   ]
 
   if (isLoading) return <PageLoading />
-  if (isError) return <PageError message="Failed to load transactions" onRetry={() => refetch()} />
+  if (isError) return <PageError title="Failed to load transactions" onRetry={() => { void refetch() }} />
 
   return (
     <div className="space-y-6" data-testid="wallet-transactions-page">
@@ -530,7 +584,7 @@ export default function TransactionsPage() {
           hasValue={!!search}
         />
 
-        {/* Filter Chips */}
+        {/* ListFilter Chips */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <FilterChipGroup
             label="Type"
@@ -576,7 +630,7 @@ export default function TransactionsPage() {
               {hasActiveFilters ? (
                 <Search className="h-8 w-8 text-muted-foreground" />
               ) : (
-                <ArrowDownCircle className="h-8 w-8 text-muted-foreground" />
+                <CircleArrowDown className="h-8 w-8 text-muted-foreground" />
               )}
             </div>
             <h3 className="font-heading text-lg font-semibold text-foreground">
@@ -596,7 +650,12 @@ export default function TransactionsPage() {
         </div>
       ) : (
         <div className="space-y-4">
-          <DataTable columns={columns} data={paginatedTxns} />
+          <DataTable
+            columns={columns}
+            data={paginatedTxns}
+            caption="Wallet transactions"
+            getRowId={(tx) => String(tx.id)}
+          />
 
           {totalPages > 1 && (
             <div className="flex items-center justify-between px-2">

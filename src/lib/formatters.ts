@@ -1,4 +1,48 @@
 import { formatDistanceToNow } from "date-fns"
+import {
+  enUS,
+  fr,
+  de,
+  es,
+  it,
+  ptBR,
+  ja,
+  ko,
+  zhCN,
+  ru,
+  ar,
+  hi,
+  nl,
+  pl,
+  tr,
+  vi,
+  th,
+  id,
+  ms,
+  sv,
+  da,
+  fi,
+  nb,
+  cs,
+  hu,
+  ro,
+  sk,
+  bg,
+  hr,
+  sr,
+  sl,
+  et,
+  lv,
+  lt,
+  uk,
+  be,
+  ka,
+  hy,
+  az,
+  kk,
+  uz,
+  mn,
+} from "date-fns/locale"
 import type { Locale } from "date-fns"
 
 /**
@@ -7,6 +51,75 @@ import type { Locale } from "date-fns"
  * active locale (see {@link useIntl}).
  */
 export const DEFAULT_LOCALE = "en-US"
+
+const isInvalidDate = (d: Date) => Number.isNaN(d.getTime())
+
+/**
+ * Map BCP-47 locale codes to date-fns Locale objects.
+ * Falls back to enUS for unsupported locales.
+ */
+function localeCodeToDateFnsLocale(localeCode: string): Locale {
+  const code = localeCode.toLowerCase().split("-")[0]
+  const localeMap: Record<string, Locale> = {
+    en: enUS,
+    fr,
+    de,
+    es,
+    it,
+    pt: ptBR,
+    ja,
+    ko,
+    zh: zhCN,
+    ru,
+    ar,
+    hi,
+    nl,
+    pl,
+    tr,
+    vi,
+    th,
+    id,
+    ms,
+    sv,
+    da,
+    fi,
+    nb,
+    cs,
+    hu,
+    ro,
+    sk,
+    bg,
+    hr,
+    sr,
+    sl,
+    et,
+    lv,
+    lt,
+    uk,
+    be,
+    ka,
+    hy,
+    az,
+    kk,
+    uz,
+    mn,
+  }
+  return localeMap[code] ?? enUS
+}
+
+/**
+ * `Intl` only accepts three-letter ISO 4217 codes and throws a `RangeError` for
+ * anything else. `USDC` is four letters and is the default value of the app's
+* own `Currency` type, so `formatCurrency(x, "USDC")` used to throw — taking
+ * down every screen that renders a USDC amount, including
+ * `circles/[id]/page.tsx`, which renders the contribution amount with
+ * `circle.currency`. Anything non-ISO therefore falls back to a plain
+ * localized number with the code appended.
+ *
+ * The check is case-insensitive because `Intl` is: `"usd"` is a valid code and
+ * must keep going through `Intl` rather than being treated as unknown.
+ */
+const ISO_CURRENCY_CODE = /^[A-Za-z]{3}$/
 
 /**
  * Format a numeric amount for a given locale. `locale` is threaded to
@@ -19,12 +132,18 @@ export function formatCurrency(
   currency: string,
   locale: string = DEFAULT_LOCALE
 ): string {
-  // XLM, USDC and other crypto codes are not real ISO-4217 currencies, so
-  // `Intl.NumberFormat` would either throw (4+ letters) or print the code as
-  // if it were a currency (XLM). Render them as a plain localized number
-  // followed by the code instead.
-  if (currency === "XLM" || !/^[A-Za-z]{3}$/.test(currency)) {
-    return `${amount.toLocaleString(locale, { maximumFractionDigits: 4 })} ${currency}`
+  if (currency === "XLM") {
+    return `${amount.toLocaleString(locale, { maximumFractionDigits: 4 })} XLM`
+  }
+
+  // Non-ISO codes (Stellar assets such as XLM or USDC) cannot go through
+  // `Intl` with style: "currency" — it throws a RangeError on anything it
+  // cannot resolve, which is an uncaught exception rather than a formatting nit,
+  // and circles can legitimately be denominated in those assets. Render them as
+  // a plain number plus the code, because a token has no fiat quote and a
+  // currency symbol would imply one.
+  if (!ISO_CURRENCY_CODE.test(currency)) {
+    return `${amount.toLocaleString(locale, { maximumFractionDigits: 2 })} ${currency}`
   }
 
   return new Intl.NumberFormat(locale, {
@@ -54,7 +173,18 @@ export function formatDate(
   return new Intl.DateTimeFormat(locale, { ...defaults, ...options }).format(d)
 }
 
-const isInvalidDate = (d: Date) => Number.isNaN(d.getTime())
+/**
+ * Date-fns Locale-aware version of formatDate.
+ * Accepts a BCP-47 locale code (e.g. "fr", "en-US") and maps it to a
+ * date-fns Locale object internally.
+ */
+export function formatDateLocalized(
+  date: string | Date,
+  localeCode?: string,
+  options?: Intl.DateTimeFormatOptions
+): string {
+  return formatDate(date, options, localeCode ?? DEFAULT_LOCALE)
+}
 
 /**
  * Relative time (e.g. "2 hours ago") in the given date-fns `Locale`.
@@ -76,6 +206,30 @@ export function formatRelativeTime(
     })
   } catch {
     return formatDate(d)
+  }
+}
+
+/**
+ * Relative time with BCP-47 locale code.
+ * Accepts a locale code (e.g. "fr", "en-US") and maps it to a date-fns Locale.
+ * If the locale is not available, falls back to the default date-fns locale (en-US).
+ */
+export function formatRelativeTimeLocalized(
+  date: string | Date,
+  localeCode?: string
+): string {
+  const d = typeof date === "string" ? new Date(date) : date
+  if (isInvalidDate(d)) return ""
+
+  const locale = localeCode ? localeCodeToDateFnsLocale(localeCode) : undefined
+
+  try {
+    return formatDistanceToNow(d, {
+      addSuffix: true,
+      ...(locale ? { locale } : {}),
+    })
+  } catch {
+    return formatDateLocalized(d, localeCode)
   }
 }
 
@@ -117,4 +271,68 @@ export function formatDuration(minutes: number): string {
     return `${days}d`
   }
   return `${days}d ${remainingHours}h`
+}
+
+export const STELLAR_ADDRESS_REGEX = /^G[A-Z2-7]{55}$/;
+
+
+export interface FormatAmountOptions {
+  minimumFractionDigits?: number
+  maximumFractionDigits?: number
+}
+
+/**
+ * Format a numeric amount with locale-aware grouping and decimal separators.
+ * Handles numbers, strings, tiny amounts, edge cases (NaN, Infinity), and prevents -0.00.
+ */
+export function formatAmount(
+  val: number | string | null | undefined,
+  locale: string = DEFAULT_LOCALE,
+  options?: FormatAmountOptions
+): string {
+  if (val === null || val === undefined || val === "") return "0.00"
+  const n = typeof val === "string" ? parseFloat(val) : val
+  if (typeof n !== "number" || isNaN(n) || !isFinite(n)) return "0.00"
+
+  const minDigits = options?.minimumFractionDigits ?? 2
+  const maxDigits = options?.maximumFractionDigits ?? Math.max(minDigits, 2)
+
+  const threshold = Math.pow(10, -maxDigits) / 2
+  const normalized = Math.abs(n) < threshold ? 0 : n
+
+  return normalized.toLocaleString(locale, {
+    minimumFractionDigits: minDigits,
+    maximumFractionDigits: maxDigits,
+  })
+}
+
+/**
+ * Format a wallet balance (typically 4 decimal places for crypto/Stellar assets).
+ */
+export function formatBalance(
+  val?: string | number | null,
+  locale: string = DEFAULT_LOCALE,
+  precision: number = 4
+): string {
+  if (val === null || val === undefined || val === "") {
+    return (0).toLocaleString(locale, {
+      minimumFractionDigits: precision,
+      maximumFractionDigits: precision,
+    })
+  }
+  const n = typeof val === "string" ? parseFloat(val) : val
+  if (typeof n !== "number" || isNaN(n) || !isFinite(n)) {
+    return (0).toLocaleString(locale, {
+      minimumFractionDigits: precision,
+      maximumFractionDigits: precision,
+    })
+  }
+
+  const threshold = Math.pow(10, -precision) / 2
+  const normalized = Math.abs(n) < threshold ? 0 : n
+
+  return normalized.toLocaleString(locale, {
+    minimumFractionDigits: precision,
+    maximumFractionDigits: precision,
+  })
 }

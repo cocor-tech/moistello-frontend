@@ -1,9 +1,9 @@
 'use client'
 
 import { useMemo, useState, useEffect } from 'react'
-import { TrendingUp, BarChart3 } from 'lucide-react'
+import { TrendingUp, ChartColumn } from 'lucide-react'
 import { formatCurrency } from '@/lib/formatters'
-import { useTranslate } from '@/lib/locale/context'
+import { useResizeObserver } from '@/hooks/use-resize-observer'
 import type { Contribution } from '@/types'
 
 interface ContributionHistoryChartProps {
@@ -21,8 +21,9 @@ export function ContributionHistoryChart({
 }: ContributionHistoryChartProps) {
   const { t, locale } = useTranslate()
   const [isClient, setIsClient] = useState(false)
-  const [containerWidth, setContainerWidth] = useState(0)
+  const { ref: containerRef, width: containerWidth } = useResizeObserver<HTMLDivElement>({ debounceMs: 100 })
   useEffect(() => { setIsClient(true) }, [])
+
 
   const chartData = useMemo(() => {
     const map = new Map<string, { amount: number; count: number }>()
@@ -78,9 +79,9 @@ export function ContributionHistoryChart({
           <h3 className="font-heading text-sm font-semibold text-foreground">{t('dash.contributionHistory')}</h3>
         </div>
         <div className="py-10 text-center space-y-2">
-          <BarChart3 className="h-8 w-8 text-muted-foreground mx-auto" />
-          <p className="text-xs text-muted-foreground font-body">{t('dash.noContributions')}</p>
-          <p className="text-2xs text-muted-foreground">{t('dash.contributionHistoryEmptyHint')}</p>
+          <ChartColumn className="h-8 w-8 text-muted-foreground mx-auto" />
+          <p className="text-xs text-muted-foreground font-body">No contributions yet</p>
+          <p className="text-2xs text-muted-foreground">Your history will appear after your first contribution</p>
         </div>
       </div>
     )
@@ -102,9 +103,10 @@ export function ContributionHistoryChart({
 
   return (
     <div 
+      ref={containerRef}
       className="glass rounded-2xl p-5 holo-border min-w-0"
-      onResize={(e) => setContainerWidth((e.target as HTMLDivElement).clientWidth)}
     >
+
       <div className="flex items-center gap-2 mb-4">
         <TrendingUp className="h-4 w-4 text-aurora-violet" />
         <h3 className="font-heading text-sm font-semibold text-foreground">{t('dash.contributionHistory')}</h3>

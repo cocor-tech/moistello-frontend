@@ -21,6 +21,11 @@ function extractErrorMessage(err: unknown, fallback: string): string {
   return fallback;
 }
 
+/** The api-client response interceptor attaches `requestId` to rejected errors. */
+function extractRequestId(err: unknown): string | undefined {
+  return (err as { requestId?: string } | null | undefined)?.requestId;
+}
+
 interface CircleFilters {
   search?: string;
   status?: string;
@@ -55,12 +60,31 @@ interface CreateCirclePayload {
 
 interface JoinCirclePayload {
   userId?: string;
+  /**
+   * Required to join a private circle. This was missing from the type, so
+   * `circles/[id]/page.tsx` had to cast the payload to `Record<string, unknown>`
+   * to send it — which meant nothing checked the field, and nothing could type
+   * it in a test.
+   */
+  inviteCode?: string;
 }
 
 interface ContributePayload {
   amount: number;
   roundNumber?: number;
 }
+
+/**
+ * Row this hook appends to the rounds cache while a contribution is in flight.
+ *
+ * The rounds endpoint serves `CircleRound`s, but the pending row is the
+ * contribution itself (that is what the server echoes back on success), and it
+ * is stamped with `submittedAt` rather than `createdAt` — hence the cache is
+ * read and written as the union of the two.
+ */
+type OptimisticRoundRow = Omit<Contribution, "createdAt"> & {
+  submittedAt: string;
+};
 
 function normalizeCircle(c: Record<string, unknown>): Circle {
   const out: Record<string, unknown> = {}
@@ -121,6 +145,28 @@ export function useCircle(id: string) {
   });
 }
 
+export function useCircleMembers(circleId: string) {
+  return useQuery({
+    queryKey: queryKeys.circles.members(circleId),
+    queryFn: async () => {
+      const response = await get<ApiResponse<{ members: CircleMember[] }>>(`/circles/${circleId}/members`);
+      return response.data?.members ?? [];
+    },
+    enabled: !!circleId,
+  });
+}
+
+export function useCircleRounds(circleId: string) {
+  return useQuery({
+    queryKey: queryKeys.circles.rounds(circleId),
+    queryFn: async () => {
+      const response = await get<ApiResponse<{ rounds: CircleRound[] }>>(`/circles/${circleId}/rounds`);
+      return response.data?.rounds ?? [];
+    },
+    enabled: !!circleId,
+  });
+}
+
 export function useStartCircle() {
   const queryClient = useQueryClient();
   const addToast = useUIStore((s) => s.addToast);
@@ -138,6 +184,7 @@ export function useStartCircle() {
         type: "error",
         title: "Failed to start circle",
         description: extractErrorMessage(err, "Could not start circle. Please try again."),
+        requestId: extractRequestId(err),
       });
     },
   });
@@ -159,6 +206,7 @@ export function useCreateCircle() {
         type: "error",
         title: "Failed to create circle",
         description: extractErrorMessage(err, "Could not create circle. Please try again."),
+        requestId: extractRequestId(err),
       });
     },
   });
@@ -179,6 +227,7 @@ export function useJoinCircle() {
     onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.circles.detail(variables.circleId) });
       queryClient.invalidateQueries({ queryKey: queryKeys.circles.members(variables.circleId) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.circles.all });
     },
     onError: (err) => {
       logger.error("[useJoinCircle] Failed to join circle:", err);
@@ -186,6 +235,7 @@ export function useJoinCircle() {
         type: "error",
         title: "Failed to join circle",
         description: extractErrorMessage(err, "Could not join circle. Please try again."),
+        requestId: extractRequestId(err),
       });
     },
   });
@@ -220,8 +270,9 @@ export function useContribute(circleId: string) {
         });
       }
 
-      const currentRounds = qc.getQueryData<CircleRound[]>(roundsKey) ?? [];
-      const newRound: CircleRound = {
+      const currentRounds =
+        qc.getQueryData<Array<CircleRound | OptimisticRoundRow>>(roundsKey) ?? [];
+      const newRound: OptimisticRoundRow = {
         id: tempId,
         circleId,
         userId: OPTIMISTIC_PENDING_USER_ID,
@@ -231,7 +282,10 @@ export function useContribute(circleId: string) {
         onTime: true,
         submittedAt: new Date().toISOString(),
       };
-      qc.setQueryData<CircleRound[]>(roundsKey, [...currentRounds, newRound]);
+      qc.setQueryData<Array<CircleRound | OptimisticRoundRow>>(roundsKey, [
+        ...currentRounds,
+        newRound,
+      ]);
     },
     onSuccess: () => {
       addToast({
@@ -246,6 +300,7 @@ export function useContribute(circleId: string) {
         type: "error",
         title: "Contribution failed",
         description: extractErrorMessage(err, "Could not record contribution. Please try again."),
+        requestId: extractRequestId(err),
       });
     },
   });

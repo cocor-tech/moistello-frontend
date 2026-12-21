@@ -1,10 +1,31 @@
-const CACHE_VERSION = 'v1'
-const STATIC_CACHE = `static-${CACHE_VERSION}`
-const DYNAMIC_CACHE = `dynamic-${CACHE_VERSION}`
-const API_CACHE = `api-${CACHE_VERSION}`
+/*
+ * Cache invalidation policy (#928) — see docs/pwa-cache-policy.md.
+ *
+ * Every cache this worker owns is named `moistello-<kind>-<version>`, where
+ * <version> is the build id passed in the registration URL (`/sw.js?v=<id>`,
+ * see src/components/pwa-register.tsx). A new release therefore changes the
+ * script URL, the browser installs a fresh worker, and on `activate` every
+ * cache with our prefix whose version is not the current one is deleted.
+ * Caches that do not carry our prefix belong to someone else and are left alone.
+ */
+const CACHE_PREFIX = 'moistello-'
+const CACHE_VERSION = new URL(self.location.href).searchParams.get('v') || 'dev'
+const STATIC_CACHE = `${CACHE_PREFIX}static-${CACHE_VERSION}`
+const DYNAMIC_CACHE = `${CACHE_PREFIX}dynamic-${CACHE_VERSION}`
+const API_CACHE = `${CACHE_PREFIX}api-${CACHE_VERSION}`
+const CURRENT_CACHES = [STATIC_CACHE, DYNAMIC_CACHE, API_CACHE]
+// Unprefixed names used before versioned caches existed; always obsolete.
+const LEGACY_CACHE = /^(static|dynamic|api)-v\d+$/
+
+/** True for a cache this worker created in an earlier release. */
+function isObsoleteCache(name) {
+  if (CURRENT_CACHES.includes(name)) return false
+  return name.startsWith(CACHE_PREFIX) || LEGACY_CACHE.test(name)
+}
+
 // Set self.__DEBUG = true in development to see SW logs.
 const DEBUG = false
-function swLog(message: string, ...context: unknown[]) {
+function swLog(message, ...context) {
   if (DEBUG) {
     self.dispatchEvent(new CustomEvent('moistello:sw-log', {
       detail: { level: 'debug', message, context },
@@ -16,6 +37,7 @@ function swLog(message: string, ...context: unknown[]) {
 const STATIC_ASSETS = [
   '/',
   '/favicon.ico',
+  '/offline',
 ]
 
 self.addEventListener('install', (event) => {
@@ -35,16 +57,15 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((cacheNames) => {
       return Promise.all(
-        cacheNames.map((cacheName) => {
-          if (cacheName !== STATIC_CACHE && cacheName !== DYNAMIC_CACHE && cacheName !== API_CACHE) {
-            swLog('Deleting old cache:', cacheName)
-            return caches.delete(cacheName)
-          }
+        cacheNames.filter(isObsoleteCache).map((cacheName) => {
+          swLog('Deleting old cache:', cacheName)
+          return caches.delete(cacheName)
         })
       )
+    }).then(() => {
+      return self.clients.claim()
     })
   )
-  self.clients.claim()
 })
 
 self.addEventListener('fetch', (event) => {
@@ -74,7 +95,9 @@ self.addEventListener('fetch', (event) => {
  * Cache-first strategy for static assets (CSS, JS, fonts, images)
  */
 async function cacheFirstStatic(request) {
-  const cached = await caches.match(request)
+  // Look only in this release's static cache so a stale asset from an older
+  // release can never be served, even before its cache has been purged.
+  const cached = await (await caches.open(STATIC_CACHE)).match(request)
   if (cached) {
     return cached
   }
@@ -93,7 +116,7 @@ async function cacheFirstStatic(request) {
     return response
   } catch (err) {
     swLog('Fetch failed, returning offline page:', err)
-    return caches.match('/') || new Response('Offline - please check your connection', {
+    return (await caches.match('/')) || new Response('Offline - please check your connection', {
       status: 503,
       statusText: 'Service Unavailable',
       headers: new Headers({
@@ -122,7 +145,8 @@ async function networkFirst(request) {
     if (cached) {
       return cached
     }
-    return new Response('Offline - content not available', {
+    // Serve offline fallback page for navigation requests
+    return (await caches.match('/offline')) || new Response('Offline - content not available', {
       status: 503,
       statusText: 'Service Unavailable',
       headers: new Headers({
