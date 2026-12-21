@@ -4,6 +4,7 @@ import { useState, useCallback, useRef, useEffect } from "react"
 import { post, get } from "@/lib/api-client"
 import { useUIStore } from "@/stores/ui-store"
 import { NGN_FALLBACK_RATE } from "@/lib/constants"
+import { createLatestRequestTracker, quoteInputKey } from "@/lib/wallet/latest-request"
 import type { WithdrawStep, WalletOption, WithdrawQuote } from "@/app/(dashboard)/wallet/withdraw/types"
 
 export function useWithdrawWizard() {
@@ -26,6 +27,22 @@ export function useWithdrawWizard() {
 
   const selectedWalletData = wallets.find((w) => w.id === selectedWallet)
 
+  // ── Stale-quote protection ──
+  // Every quote request is tagged with the inputs it was made for. If the user
+  // edits the amount (or any other quote input) while a request is in flight,
+  // that response is discarded instead of overwriting the current preview.
+  const inputKey = quoteInputKey(asset, amountUsdc, selectedBank, accountNumber, accountName)
+  const inputKeyRef = useRef(inputKey)
+  const quoteTrackerRef = useRef(createLatestRequestTracker())
+  const [quoteKey, setQuoteKey] = useState<string | null>(null)
+
+  useEffect(() => {
+    inputKeyRef.current = inputKey
+  }, [inputKey])
+
+  // A quote fetched for different inputs is stale and is never exposed.
+  const currentQuote = quote !== null && quoteKey === inputKey ? quote : null
+
   // Fetch wallet balances on mount
   useEffect(() => {
     get<Record<string, unknown>>("/wallets/balance")
@@ -45,7 +62,7 @@ export function useWithdrawWizard() {
         }
       })
       .catch(() => {})
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [])
 
   const selectWallet = useCallback((id: string, walletAsset: string) => {
     setSelectedWallet(id)
@@ -60,6 +77,7 @@ export function useWithdrawWizard() {
     if (!selectedBank) { addToast({ type: "error", title: "Select a bank" }); return }
     if (!accountNumber || accountNumber.length < 10) { addToast({ type: "error", title: "Valid account number required" }); return }
     if (!accountName.trim()) { addToast({ type: "error", title: "Account name required" }); return }
+    const tag = quoteTrackerRef.current.begin(inputKey)
     setLoading(true)
     setErrMsg("")
     try {
@@ -78,40 +96,43 @@ export function useWithdrawWizard() {
         yellowCardAddress: String(data.yellowCardAddress ?? data.destinationAddress ?? ""),
         withdrawId: String(data.withdrawId ?? data.id ?? ""),
       }
+      if (!quoteTrackerRef.current.isCurrent(tag, inputKeyRef.current)) return
       if (!q.estimatedNgn) throw new Error("Failed to get quote")
       setQuote(q)
+      setQuoteKey(tag.key)
       setStep("confirm")
     } catch (err) {
+      if (!quoteTrackerRef.current.isCurrent(tag, inputKeyRef.current)) return
       setErrMsg(err instanceof Error ? err.message : "Quote failed")
     } finally {
-      setLoading(false)
+      if (quoteTrackerRef.current.isLatest(tag)) setLoading(false)
     }
-  }, [amountUsdc, selectedWalletData, selectedBank, accountNumber, accountName, asset, addToast])
+  }, [amountUsdc, selectedWalletData, selectedBank, accountNumber, accountName, asset, addToast, inputKey])
 
   // ── 3. Confirm & submit ──
   const handleConfirm = useCallback(async () => {
-    if (!quote) return
+    if (!currentQuote) return
     setLoading(true)
     setErrMsg("")
     try {
-      await post(`/wallet/withdraw/${quote.withdrawId}/submit`, { otpSent: true })
+      await post(`/wallet/withdraw/${currentQuote.withdrawId}/submit`, { otpSent: true })
       setStep("otp")
     } catch (err) {
       setErrMsg(err instanceof Error ? err.message : "Submission failed")
     } finally {
       setLoading(false)
     }
-  }, [quote])
+  }, [currentQuote])
 
   // ── 4. Verify OTP ──
   const handleVerifyOtp = useCallback(async () => {
     const code = otp.join("")
     if (code.length !== 6) { addToast({ type: "error", title: "Enter complete OTP" }); return }
-    if (!quote) return
+    if (!currentQuote) return
     setLoading(true)
     setErrMsg("")
     try {
-      await post(`/wallet/withdraw/${quote.withdrawId}/verify`, { otp: code })
+      await post(`/wallet/withdraw/${currentQuote.withdrawId}/verify`, { otp: code })
       setStep("success")
       addToast({ type: "success", title: "Withdrawal confirmed!" })
     } catch (err) {
@@ -119,15 +140,15 @@ export function useWithdrawWizard() {
     } finally {
       setLoading(false)
     }
-  }, [otp, quote, addToast])
+  }, [otp, currentQuote, addToast])
 
   // ── Resend OTP (wired to backend) ──
   const handleResendOtp = useCallback(async () => {
-    if (!quote || resendCooldown > 0) return
+    if (!currentQuote || resendCooldown > 0) return
     setLoading(true)
     setErrMsg("")
     try {
-      await post(`/wallet/withdraw/${quote.withdrawId}/resend-otp`, {})
+      await post(`/wallet/withdraw/${currentQuote.withdrawId}/resend-otp`, {})
       addToast({ type: "success", title: "OTP resent to your email" })
       // Start 60-second cooldown
       setResendCooldown(60)
@@ -145,7 +166,7 @@ export function useWithdrawWizard() {
     } finally {
       setLoading(false)
     }
-  }, [quote, resendCooldown, addToast])
+  }, [currentQuote, resendCooldown, addToast])
 
   // Cleanup cooldown timer on unmount
   useEffect(() => {
@@ -175,7 +196,7 @@ export function useWithdrawWizard() {
     setAccountNumber,
     accountName,
     setAccountName,
-    quote,
+    quote: currentQuote,
     loading,
     errMsg,
     wallets,

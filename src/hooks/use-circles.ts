@@ -21,6 +21,11 @@ function extractErrorMessage(err: unknown, fallback: string): string {
   return fallback;
 }
 
+/** The api-client response interceptor attaches `requestId` to rejected errors. */
+function extractRequestId(err: unknown): string | undefined {
+  return (err as { requestId?: string } | null | undefined)?.requestId;
+}
+
 interface CircleFilters {
   search?: string;
   status?: string;
@@ -179,7 +184,7 @@ export function useStartCircle() {
         type: "error",
         title: "Failed to start circle",
         description: extractErrorMessage(err, "Could not start circle. Please try again."),
-        requestId: (err as any).requestId,
+        requestId: extractRequestId(err),
       });
     },
   });
@@ -201,7 +206,7 @@ export function useCreateCircle() {
         type: "error",
         title: "Failed to create circle",
         description: extractErrorMessage(err, "Could not create circle. Please try again."),
-        requestId: (err as any).requestId,
+        requestId: extractRequestId(err),
       });
     },
   });
@@ -230,7 +235,7 @@ export function useJoinCircle() {
         type: "error",
         title: "Failed to join circle",
         description: extractErrorMessage(err, "Could not join circle. Please try again."),
-        requestId: (err as any).requestId,
+        requestId: extractRequestId(err),
       });
     },
   });
@@ -295,7 +300,7 @@ export function useContribute(circleId: string) {
         type: "error",
         title: "Contribution failed",
         description: extractErrorMessage(err, "Could not record contribution. Please try again."),
-        requestId: (err as any).requestId,
+        requestId: extractRequestId(err),
       });
     },
   });

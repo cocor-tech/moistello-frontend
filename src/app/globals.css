@@ -1,6 +1,5 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@config "../../tailwind.config.ts";
 
 /* ═══════════════════════════════════════════════════════════
    MOISTELLO — EXTREME FUTURISM DESIGN SYSTEM
@@ -11,6 +10,9 @@
 /* ── LIGHT THEME ── */
 :root {
   color-scheme: light;
+  --font-space-grotesk: "Space Grotesk Variable", system-ui, sans-serif;
+  --font-inter: "Inter Variable", system-ui, sans-serif;
+  --font-jetbrains-mono: "JetBrains Mono Variable", monospace;
   --space-0: 255 255 255;
   --space-50: 248 248 250;
   --space-100: 240 240 245;
@@ -114,6 +116,15 @@
     transition: background-color 0.3s ease, color 0.3s ease;
   }
   html { @apply scroll-smooth; }
+
+  /* ── Baseline focus indicator (#926) ──
+     Any interactive element that does not declare its own focus style still
+     gets a visible ring for keyboard users. :where() keeps specificity at
+     zero, so component-level focus-visible:ring-* utilities always win. */
+  :where(a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"]), [role="button"], [role="link"], [role="tab"], [role="menuitem"], [role="option"], [role="switch"], [role="checkbox"], [role="radio"]):focus-visible {
+    outline: 2px solid rgb(var(--aurora-violet));
+    outline-offset: 2px;
+  }
   *, *::before, *::after {
     transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
   }

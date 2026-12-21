@@ -31,7 +31,7 @@ function MobileNavComponent() {
 
   return (
     <nav
-      aria-label="Mobile dashboard navigation"
+      aria-label={t("a11y.mobileDashboardNav")}
       className={cn(
         // `bottom-nav-safe` replaces the former hardcoded `bottom-4`: it keeps
         // the same 1rem lift but adds env(safe-area-inset-bottom), so the pill

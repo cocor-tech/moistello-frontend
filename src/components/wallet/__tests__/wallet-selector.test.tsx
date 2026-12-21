@@ -11,7 +11,6 @@
  *  - Disconnect flow
  */
 
-import React from "react"
 import { describe, it, expect, vi, beforeEach } from "vitest"
 import { render, screen, fireEvent, waitFor } from "@testing-library/react"
 import { WalletSelector } from "../wallet-selector"
@@ -72,7 +71,7 @@ vi.mock("@/lib/formatters", () => ({
 
 // LedgerPrompt is a dynamic import — mock it out
 vi.mock("next/dynamic", () => ({
-  default: (_fn: unknown, _opts: unknown) =>
+  default: () =>
     function MockDynamicComponent(props: { isOpen: boolean; onClose: () => void }) {
       if (!props.isOpen) return null
       return (

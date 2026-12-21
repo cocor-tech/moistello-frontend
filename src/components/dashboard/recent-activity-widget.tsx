@@ -276,7 +276,7 @@ export function RecentActivityWidget() {
   return (
     <div className="glass-premium rounded-2xl p-5">
       <h3 className="font-heading text-lg font-bold text-foreground mb-4">
-        Recent Activity
+        {t("dash.recentActivity")}
       </h3>
 
       {isLoading ? (
@@ -286,7 +286,7 @@ export function RecentActivityWidget() {
           ))}
         </div>
       ) : visible.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No recent activity.</p>
+        <p className="text-sm text-muted-foreground">{t("dash.noRecentActivity")}</p>
       ) : (
         <div className="space-y-3">
           {visible.map((item) => (
@@ -330,7 +330,7 @@ export function RecentActivityWidget() {
             onClick={() => setShowCount((c) => c + PAGE_SIZE)}
             disabled={isLoading}
           >
-            Show more
+            {t("common.showMore")}
           </Button>
         </div>
       )}
