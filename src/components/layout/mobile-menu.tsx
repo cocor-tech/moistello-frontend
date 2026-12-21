@@ -99,14 +99,14 @@ function MobileMenuComponent({ isOpen, onClose }: MobileMenuProps) {
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close navigation menu"
+            aria-label={t("a11y.closeNavMenu")}
             className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-muted-foreground hover:text-foreground hover:glass-whisper"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
-        <nav className="flex-1 overflow-y-auto px-4 py-4" aria-label="Mobile dashboard navigation">
+        <nav className="flex-1 overflow-y-auto px-4 py-4" aria-label={t("a11y.mobileDashboardNav")}>
           <div className="space-y-1 mb-6">
             <p className="px-3 text-[10px] font-heading tracking-[0.2em] uppercase text-muted-foreground/70 mb-2">
               {t("nav.navigation")}

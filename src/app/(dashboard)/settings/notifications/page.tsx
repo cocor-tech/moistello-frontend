@@ -112,7 +112,7 @@ export default function NotificationsSettingsPage() {
         <Link
           href="/settings"
           className="text-muted-foreground hover:text-foreground transition-colors"
-          aria-label="Back to settings"
+          aria-label={t("common.backToSettings")}
         >
           <ArrowLeft className="h-5 w-5" />
         </Link>

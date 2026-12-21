@@ -112,7 +112,7 @@ function SidebarComponent() {
           <ThemeToggle size="sm" />
         </div>
 
-        <nav className="flex-1 overflow-y-auto px-2 py-2 scrollbar-none" aria-label="Dashboard navigation">
+        <nav className="flex-1 overflow-y-auto px-2 py-2 scrollbar-none" aria-label={t("a11y.dashboardNav")}>
           <button
             type="button"
             onClick={openCommandPalette}
@@ -121,7 +121,7 @@ function SidebarComponent() {
               "text-xs text-muted-foreground hover:text-foreground hover:glass-whisper",
               "border border-dashed border-white/10 transition-colors",
             )}
-            aria-label="Open command palette"
+            aria-label={t("a11y.openCommandPalette")}
           >
             <Search className="h-3.5 w-3.5" aria-hidden="true" />
             <span className="flex-1 text-left">Search…</span>

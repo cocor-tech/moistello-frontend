@@ -11,6 +11,7 @@ import { formatAddress } from "@/lib/formatters"
 import dynamic from "next/dynamic"
 import type { WalletId } from "@/lib/wallet/types"
 import { useOnlineStatus } from "@/hooks/use-online-status"
+import { useWalletEnvironment } from "@/hooks/use-wallet-environment"
 import {
   WalletList,
   Wc2ConnectPanel,
@@ -202,17 +203,21 @@ export function WalletSelector({ className, variant = "inline" }: WalletSelector
   const [showLedgerPrompt, setShowLedgerPrompt] = useState(false)
   const detectedWallets = useMultiWalletStore((s) => s.detectedWallets)
   const isScanning = useMultiWalletStore((s) => s.isScanning)
-  const { isConnected, isConnecting, error, address, activeAdapter } = useMultiWalletConnection()
+  const connection = useMultiWalletConnection()
+  const { activeAdapter } = connection
   const activeWalletId = useMultiWalletStore((s) => s.activeWalletId)
   const isSelectorOpen = useMultiWalletStore((s) => s.isSelectorOpen)
   const setSelectorOpen = useMultiWalletStore((s) => s.setSelectorOpen)
   const connect = useMultiWalletStore((s) => s.connect)
   const disconnect = useMultiWalletStore((s) => s.disconnect)
 
-  const isWebUSBAvailable = typeof navigator !== "undefined" && "usb" in navigator
-  const isWebBLEAvailable = typeof navigator !== "undefined" && "bluetooth" in navigator && typeof (navigator.bluetooth as { requestDevice?: () => unknown }).requestDevice === "function"
-  const isHardwareAvailable = isWebUSBAvailable || isWebBLEAvailable
-  const isMobileBrowser = typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
+  // Browser-only detection runs in an effect; SSR and first paint see the
+  // disconnected, capability-less snapshot so hydration markup stays stable.
+  const { hasMounted, isHardwareAvailable, isMobileBrowser } = useWalletEnvironment()
+  const isConnected = hasMounted && connection.isConnected
+  const isConnecting = hasMounted && connection.isConnecting
+  const error = hasMounted ? connection.error : null
+  const address = hasMounted ? connection.address : null
 
   const wc2PairingUri = useWalletConnectStore((s) => s.pairingUri)
   const wc2PairingState = useWalletConnectStore((s) => s.pairingState)

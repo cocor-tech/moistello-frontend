@@ -67,7 +67,7 @@ export function TicketLookup() {
             }
           }}
           placeholder="Ticket ID"
-          className="flex-1 h-11 rounded-xl bg-white/5 border border-white/10 px-4 text-sm text-foreground placeholder:text-muted-foreground/40 focus:outline-none"
+          className="flex-1 h-11 rounded-xl bg-white/5 border border-white/10 px-4 text-sm text-foreground placeholder:text-muted-foreground/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-aurora-violet/60"
         />
         <Button
           type="submit"

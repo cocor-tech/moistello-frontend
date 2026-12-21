@@ -142,7 +142,7 @@ export function SignStep({
         type="button"
         onClick={onBack}
         className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
-        aria-label="Go back"
+        aria-label={t("common.goBack")}
       >
         <ArrowLeft className="h-3.5 w-3.5" />
         {t("auth.sign.back")}

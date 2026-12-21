@@ -1,16 +1,3 @@
-/**
- * docs-search-route.test.ts
- *
- * Route-level tests for GET /api/docs/search
- *
- * Tests cover:
- *  - Empty query returns empty results (searchDocs returns [] for empty terms)
- *  - Searching returns ranked results
- *  - Response shape (results array + query echo)
- *  - Search against static pages
- *  - Missing q param treated as empty string
- */
-
 import { describe, it, expect, vi, beforeEach } from "vitest"
 import { NextRequest } from "next/server"
 
@@ -26,8 +13,8 @@ vi.mock("fs", async (importOriginal) => {
   const actual = await importOriginal<typeof import("fs")>()
   return {
     ...actual,
-    existsSync: vi.fn((_p: unknown) => fsMockState.exists),
-    readdirSync: vi.fn((_p: unknown) => fsMockState.files as unknown as import("fs").Dirent[]),
+    existsSync: vi.fn(() => fsMockState.exists),
+    readdirSync: vi.fn(() => fsMockState.files as unknown as import("fs").Dirent[]),
     readFileSync: vi.fn((p: unknown) => {
       const filename = String(p).split("/").pop() ?? ""
       return fsMockState.contents.get(filename) ?? ""
