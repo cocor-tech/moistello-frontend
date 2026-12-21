@@ -338,7 +338,19 @@ export const useMultiWalletStore = create<MultiWalletState>()((set, get) => ({
 
   switchWallet: (walletId: WalletId) => {
     getSessionManager().switchTo(walletId);
-    set({ activeWalletId: walletId });
+    set((state) => {
+      const nextWallets = { ...state.wallets };
+      for (const [id, entry] of Object.entries(nextWallets) as [WalletId, WalletEntry][]) {
+        if (id !== walletId && (entry.status === "error" || entry.status === "connecting")) {
+          nextWallets[id] = { ...entry, status: "disconnected", error: null };
+        }
+      }
+      return {
+        wallets: nextWallets,
+        activeWalletId: walletId,
+        connectingWalletId: state.connectingWalletId === walletId ? state.connectingWalletId : null,
+      };
+    });
   },
 
   refreshBalance: async (walletId: WalletId, forceRefresh = false) => {
