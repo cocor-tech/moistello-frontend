@@ -162,7 +162,7 @@ export function CommandPalette() {
             aria-label="Search pages, circles and settings"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            className="h-14 w-full bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground/70"
+            className="h-14 w-full bg-transparent text-sm text-foreground outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-aurora-violet/60 placeholder:text-muted-foreground/70"
           />
           <kbd className="hidden shrink-0 border border-white/10 bg-white/5 px-1.5 py-0.5 font-mono text-2xs text-muted-foreground sm:block">
             Esc

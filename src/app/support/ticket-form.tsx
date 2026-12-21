@@ -138,7 +138,7 @@ export function TicketForm() {
             <select
               aria-label="Category"
               {...register("category")}
-              className={`w-full h-11 rounded-xl bg-white/5 border px-4 text-sm text-foreground focus:outline-none ${errors.category ? "border-red-400/50" : "border-white/10"}`}
+              className={`w-full h-11 rounded-xl bg-white/5 border px-4 text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-aurora-violet/60 ${errors.category ? "border-red-400/50" : "border-white/10"}`}
             >
               <option value="">Category</option>
               {categories.map((c) => (

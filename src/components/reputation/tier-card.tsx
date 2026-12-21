@@ -11,8 +11,15 @@ import { cn } from "@/lib/cn"
 import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
 import { formatNumber } from "@/lib/formatters"
-
-type TierLevel = "Bronze" | "Silver" | "Gold" | "Platinum" | "Diamond"
+import {
+  TIER_BENEFITS,
+  TIER_ORDER,
+  TIER_THRESHOLDS,
+  computeTierProgress,
+  getTierIndex,
+  pointsToNextTier,
+  type TierLevel,
+} from "@/lib/reputation/tiers"
 
 interface TierVisual {
   level: TierLevel
@@ -79,48 +86,6 @@ const tierVisuals: Record<TierLevel, TierVisual> = {
   },
 }
 
-const TIER_ORDER: TierLevel[] = ["Bronze", "Silver", "Gold", "Platinum", "Diamond"]
-
-const TIER_THRESHOLDS: { min: number; max: number }[] = [
-  { min: 0, max: 300 },
-  { min: 301, max: 600 },
-  { min: 601, max: 850 },
-  { min: 851, max: 950 },
-  { min: 951, max: 1000 },
-]
-
-const BENEFITS: Record<TierLevel, string[]> = {
-  Bronze: [
-    "Create circles (up to 5 members)",
-    "Contribute up to 100 USDC",
-    "Basic collateral (10%)",
-  ],
-  Silver: [
-    "Create circles (up to 10 members)",
-    "Contribute up to 500 USDC",
-    "Reduced collateral (5%)",
-  ],
-  Gold: [
-    "Create circles (up to 20 members)",
-    "Contribute up to 2,000 USDC",
-    "Low collateral (3%)",
-    "Access to auction payouts",
-  ],
-  Platinum: [
-    "Create circles (up to 50 members)",
-    "Contribute up to 10,000 USDC",
-    "Minimal collateral (1%)",
-    "Vote payout priority",
-  ],
-  Diamond: [
-    "Create circles (up to 100 members)",
-    "Contribute up to 50,000 USDC",
-    "Zero collateral (0%)",
-    "Governance proposal rights",
-    "Early feature access",
-  ],
-}
-
 const BENEFIT_ICONS: Record<string, React.ElementType> = {
   "Create circles": Users,
   "Contribute up": DollarSign,
@@ -141,14 +106,6 @@ export interface TierCardProps {
   completions: number
   totalContributed: number
   defaults: number
-}
-
-function getTierIndex(score: number): number {
-  if (score <= 300) return 0
-  if (score <= 600) return 1
-  if (score <= 850) return 2
-  if (score <= 950) return 3
-  return 4
 }
 
 function getBenefitIcon(benefit: string): React.ElementType {
@@ -174,12 +131,11 @@ export function TierCard({ score }: TierCardProps) {
   const Icon = visuals.icon
 
   const threshold = TIER_THRESHOLDS[tierIndex]
-  const range = threshold.max - threshold.min
-  const progress = Math.max(0, Math.min(100, ((score - threshold.min) / range) * 100))
-  const pointsToNext = nextTier !== null ? TIER_THRESHOLDS[tierIndex + 1].min - score : 0
+  const progress = computeTierProgress(score)
+  const pointsToNext = pointsToNextTier(score)
 
-  const currentBenefits = BENEFITS[currentTier]
-  const lockedBenefits = nextTier ? BENEFITS[nextTier] : []
+  const currentBenefits = TIER_BENEFITS[currentTier]
+  const lockedBenefits = nextTier ? TIER_BENEFITS[nextTier] : []
 
   return (
     <motion.div

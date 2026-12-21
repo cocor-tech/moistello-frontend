@@ -24,6 +24,8 @@ Moistello is a decentralized rotating savings and credit association (ROSCA) pla
 
 - [Getting Started](/docs/getting-started) — How to sign in and create your first circle
 - [Circles](/docs/circles) — Understanding savings circle mechanics
+- [Payout Modes](/docs/payout-modes) — Random, fixed, auction and vote payouts, and what you sign
+- [Offline Use](/docs/offline) — What works without a connection
 - [Reputation](/docs/reputation) — How MoiScore works
 - [Security](/docs/security) — Platform security and best practices
 - [FAQ](/faq) — Frequently asked questions

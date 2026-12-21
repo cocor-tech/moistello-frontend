@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react"
 import React from "react"
 import { SignStep } from "../sign-step"
 import { LocaleProvider } from "@/lib/locale/context"
+import en from "@/lib/locale/en.json"
 
 describe("SignStep Component", () => {
   const defaultProps = {
@@ -29,7 +30,7 @@ describe("SignStep Component", () => {
 
   const renderComponent = (props = {}) => {
     return render(
-      <LocaleProvider>
+      <LocaleProvider initialLocale="en" initialDictionary={en}>
         <SignStep {...defaultProps} {...props} />
       </LocaleProvider>
     )

@@ -62,8 +62,24 @@ const DEV_ONLY_ROUTES = [
 
 const stubPath = path.resolve(__dirname, "src/lib/security/dev-route-stub.ts")
 
+/**
+ * Release identifier baked into the client bundle and passed to the service
+ * worker as `/sw.js?v=<id>`. Changing it is what invalidates the SW caches on
+ * deploy (see docs/pwa-cache-policy.md). Prefers an explicit override, then the
+ * deployed commit, then a per-build timestamp so every build is distinct.
+ */
+const SW_VERSION = (
+  process.env.NEXT_PUBLIC_SW_VERSION ||
+  process.env.VERCEL_GIT_COMMIT_SHA ||
+  process.env.GITHUB_SHA ||
+  Date.now().toString(36)
+).slice(0, 12)
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  env: {
+    NEXT_PUBLIC_SW_VERSION: SW_VERSION,
+  },
   typescript: {
     ignoreBuildErrors: true,
   },
@@ -169,6 +185,15 @@ const nextConfig = {
   },
   async headers() {
     return [
+      {
+        // The worker script must always be revalidated, otherwise an HTTP-cached
+        // copy can pin users to an old release's caches (#928).
+        source: "/sw.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Service-Worker-Allowed", value: "/" },
+        ],
+      },
       {
         source: "/api/:path*",
         headers: [
