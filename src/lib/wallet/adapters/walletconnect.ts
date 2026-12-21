@@ -443,7 +443,7 @@ export function createWalletConnectAdapter(): WalletAdapter & {
           })
         }
       } catch (e) {
-        logger.warn("[walletconnect] Disconnect cleanup warning:", e)
+        logger.warn("[walletconnect] Disconnect cleanup warning")
       }
 
       currentPublicKey = null
