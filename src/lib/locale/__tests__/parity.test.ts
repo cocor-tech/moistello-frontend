@@ -4,6 +4,8 @@ import en from "@/lib/locale/en.json"
 import fr from "@/lib/locale/fr.json"
 import enPublic from "../../../../public/locales/en/common.json"
 import frPublic from "../../../../public/locales/fr/common.json"
+import enRuntime from "../../../../public/locale/en.json"
+import frRuntime from "../../../../public/locale/fr.json"
 
 const keysOf = (dict: Record<string, unknown>) => Object.keys(dict).sort()
 const PLACEHOLDER = /\{[^}]+\}/g
@@ -37,5 +39,12 @@ describe("locale parity", () => {
   it("public locale files served at /locales stay in sync with the bundled dictionaries", () => {
     expect(enPublic).toEqual(en)
     expect(frPublic).toEqual(fr)
+  })
+
+  // The LocaleProvider fetches /locale/{code}.json on a client-side language
+  // switch. If these drift, keys missing there render as raw key strings (#927).
+  it("runtime-fetched /locale dictionaries stay in sync with the bundled dictionaries", () => {
+    expect(enRuntime).toEqual(en)
+    expect(frRuntime).toEqual(fr)
   })
 })

@@ -8,7 +8,7 @@
  *   DELETE /api/auth/session — clear session cookies (logout)
  */
 
-import { describe, it, expect, vi, beforeEach, beforeAll } from "vitest"
+import { describe, it, expect, vi, beforeEach } from "vitest"
 import { NextRequest } from "next/server"
 
 // ── JWT test tokens ──────────────────────────────────────────────────────────

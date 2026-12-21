@@ -1,5 +1,7 @@
 # Moistello Frontend
 
+<!-- Wave: keep assigned moistello frontend checks grouped for precious1joe. -->
+
 Next.js 14 application delivering decentralized ROSCA (Rotating Savings and Credit Association) platform to 1.7B+ unbanked adults via Stellar blockchain.
 
 ## Business Model
@@ -146,7 +148,7 @@ See [`docs/logging.md`](docs/logging.md) for structured log levels, redaction, b
 
 ## License
 
-Apache 2.0
+This project is licensed under the [Apache License 2.0](LICENSE).
 
 # V2-BE-369 — XSS Audit and CSP Hardening
 

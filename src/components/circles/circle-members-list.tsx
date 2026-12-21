@@ -9,6 +9,11 @@ import { formatAddress } from "@/lib/formatters";
 import { cn } from "@/lib/cn";
 import type { CircleMember, MemberStatus } from "@/types";
 import { memo, useMemo } from "react";
+import { useWindowedList } from "@/hooks/use-windowed-list";
+
+/** Card height (72px) + 8px gap. Rows are fixed-height so they can be windowed. */
+const MEMBER_ROW_HEIGHT = 80;
+const MEMBER_VIEWPORT_HEIGHT = 640;
 
 const statusVariantMap: Record<MemberStatus, "success" | "warning" | "destructive" | "default"> = {
   active: "success",
@@ -105,17 +110,24 @@ export function CircleMembersList({
   currentUserId,
   className,
 }: CircleMembersListProps) {
+  // Long member lists are windowed: only rows near the viewport are mounted.
+  const { enabled: isWindowed, setViewport, onScroll, start, end, padTop, padBottom } = useWindowedList({
+    count: members.length,
+    rowHeight: MEMBER_ROW_HEIGHT,
+    viewportHeight: MEMBER_VIEWPORT_HEIGHT,
+  });
+
   // Memoize the rows to prevent re-renders when parent state changes
   // Called unconditionally to maintain consistent hook order
   const memberRows = useMemo(
     () =>
-      members.map((member) => {
+      members.slice(start, end).map((member) => {
         const isCurrentUser = currentUserId != null && member.userId === currentUserId;
         return (
           <MemberRow key={member.id} member={member} isCurrentUser={isCurrentUser} />
         );
       }),
-    [members, currentUserId]
+    [members, currentUserId, start, end]
   );
 
   if (members.length === 0) {
@@ -126,9 +138,29 @@ export function CircleMembersList({
     );
   }
 
+  if (!isWindowed) {
+    return (
+      <div className={cn("space-y-2", className)}>
+        {memberRows}
+      </div>
+    );
+  }
+
   return (
-    <div className={cn("space-y-2", className)}>
-      {memberRows}
+    <div
+      ref={setViewport}
+      onScroll={onScroll}
+      data-testid="circle-members-window"
+      className={cn("overflow-y-auto", className)}
+      style={{ maxHeight: MEMBER_VIEWPORT_HEIGHT }}
+    >
+      <div style={{ height: padTop }} aria-hidden="true" />
+      {memberRows.map((row) => (
+        <div key={row.key} className="pb-2" style={{ height: MEMBER_ROW_HEIGHT }}>
+          {row}
+        </div>
+      ))}
+      <div style={{ height: padBottom }} aria-hidden="true" />
     </div>
   );
 }

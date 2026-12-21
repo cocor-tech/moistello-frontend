@@ -42,6 +42,11 @@ jobs:
       # deploy. The same rules run under vitest in src/lib/seo/__tests__.
       - name: Audit SEO metadata on public routes
         run: npm run audit:seo
+      # ── i18n untranslated keys audit ───────────────────────────────────────
+      # Scans for translation keys referenced in code but absent from locale files,
+      # ensuring new keys are not silently un-translated.
+      - name: Detect untranslated i18n keys
+        run: npm run audit:i18n
       - run: npm run test -- --run
       # ── Coverage gate ──────────────────────────────────────────────────────
       # Runs vitest with the v8 coverage provider and enforces the thresholds
@@ -55,8 +60,8 @@ jobs:
       # The thresholds gate critical paths: auth, wallet, crypto, verification.
       - name: Coverage (vitest --coverage)
         run: npx vitest run --coverage
-        # perFile: false means a single aggregate check rather than per-file,
-        # keeping the gate stable as new files are added incrementally.
+      # perFile: true ensures a new untested source file cannot be hidden by
+      # unrelated high-coverage files in the aggregate.
         env:
           CI: true
 

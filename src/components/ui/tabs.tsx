@@ -163,7 +163,7 @@ export function TabsContent({
       aria-labelledby={`${idPrefix}-tab-${value}`}
       tabIndex={0}
       className={cn(
-        "pt-4 focus-visible:outline-none animate-fade-in",
+        "pt-4 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-aurora-violet/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background animate-fade-in",
         className,
       )}
       {...props}
