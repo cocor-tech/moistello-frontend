@@ -80,8 +80,8 @@ export function DashboardContent() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Dashboard"
-        description="Overview of your savings circles, contributions, and upcoming payouts"
+        title={t('dash.title')}
+        description={t('dash.description')}
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

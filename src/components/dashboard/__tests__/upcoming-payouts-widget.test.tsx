@@ -19,52 +19,52 @@ function makePayout(overrides: Partial<Payout> = {}): Payout {
   } as Payout
 }
 
+function renderWidget(props: React.ComponentProps<typeof UpcomingPayoutsWidget>) {
+  return render(
+    <LocaleProvider initialLocale="en" initialDictionary={en}>
+      <UpcomingPayoutsWidget {...props} />
+    </LocaleProvider>,
+  )
+}
+
 describe("UpcomingPayoutsWidget", () => {
   it("renders loading state correctly", () => {
-    const { container } = render(
-      <UpcomingPayoutsWidget
-        payouts={[]}
-        circles={[circle]}
-        isLoading
-        isError={false}
-      />,
-    )
+    const { container } = renderWidget({
+      payouts: [],
+      circles: [circle],
+      isLoading: true,
+      isError: false,
+    })
     expect(container.querySelectorAll('[class*="animate-shimmer"]').length).toBeGreaterThan(0)
   })
 
   it("renders error state correctly", () => {
-    render(
-      <UpcomingPayoutsWidget
-        payouts={[]}
-        circles={[circle]}
-        isLoading={false}
-        isError
-      />,
-    )
-    expect(screen.getByText(/Failed to load upcoming payouts/)).toBeDefined()
+    renderWidget({
+      payouts: [],
+      circles: [circle],
+      isLoading: false,
+      isError: true,
+    })
+    expect(screen.getByText("Failed to load payouts")).toBeDefined()
   })
 
   it("renders empty state correctly", () => {
-    render(
-      <UpcomingPayoutsWidget
-        payouts={[]}
-        circles={[circle]}
-        isLoading={false}
-        isError={false}
-      />,
-    )
-    expect(screen.getByText(/No upcoming payouts scheduled/)).toBeDefined()
+    renderWidget({
+      payouts: [],
+      circles: [circle],
+      isLoading: false,
+      isError: false,
+    })
+    expect(screen.getByText("No scheduled upcoming payouts")).toBeDefined()
   })
 
   it("renders upcoming payouts with circle name and formatted amount", () => {
-    render(
-      <UpcomingPayoutsWidget
-        payouts={[makePayout()]}
-        circles={[circle]}
-        isLoading={false}
-        isError={false}
-      />,
-    )
+    renderWidget({
+      payouts: [makePayout()],
+      circles: [circle],
+      isLoading: false,
+      isError: false,
+    })
 
     expect(screen.getByText("Ethereum Builders")).toBeDefined()
     expect(screen.getByText(/Round 2/)).toBeDefined()
