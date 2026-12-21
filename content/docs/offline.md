@@ -1,8 +1,3 @@
----
-title: Offline Use
-order: 6
----
-
 # Using Moistello Offline
 
 Moistello installs a service worker (`/sw.js`) the first time you open the app. It keeps copies of pages and data you have already loaded, so the app still opens on a weak or dropped connection. **Anything that moves money or changes a circle needs a live connection.**
@@ -60,7 +55,8 @@ Saved pages and data stay in your browser's storage after you sign out. They are
 ## For developers
 
 - Strategy code: `public/sw.js`. Behaviour tests: `src/lib/pwa/__tests__/service-worker.test.ts`.
-- Cache names are versioned (`static-v1`, `dynamic-v1`, `api-v1`). Bumping `CACHE_VERSION` deletes older caches when the new worker activates.
+- Cache names are versioned (`moistello-static-<version>`, `moistello-dynamic-<version>`, `moistello-api-<version>`). Bumping `CACHE_VERSION` deletes older caches when the new worker activates.
 - Saved entries have no expiry and no size limit; each one is overwritten by the next successful fetch of the same URL.
 - The service worker does not add a header or flag to responses it serves from cache, so the UI cannot yet distinguish them. `OfflineBanner` (`src/components/auth/offline-banner.tsx`) exists but is not mounted globally.
 - In React Query, `staleTime` is 60 s, and queries pause while the browser reports offline, so components keep showing the last successful data.
+

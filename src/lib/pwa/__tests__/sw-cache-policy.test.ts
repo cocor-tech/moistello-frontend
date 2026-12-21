@@ -80,7 +80,6 @@ describe("service worker cache invalidation", () => {
     const stale = new Response("old")
     await oldBucket.put(new Request("https://app.test/icon.png"), stale)
     const fresh = new Response("new", { status: 200 })
-    // `type` is "default" on a constructed Response, so it is returned but not re-cached.
     const fetchMock = vi.fn(async () => fresh)
     const ctx = loadWorkerWithFetch(sw, fetchMock)
 
