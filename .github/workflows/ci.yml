@@ -34,6 +34,9 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
+      - run: npm run build
+      - name: Check bundle size budget
+        run: node tools/check-bundle-size.js
       # ── SEO route audit ────────────────────────────────────────────────────
       # Proves every public route in src/app ships a unique meta description
       # and OpenGraph/Twitter tags, and that the sitemap only advertises
