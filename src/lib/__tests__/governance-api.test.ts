@@ -8,6 +8,10 @@ import {
   createProposal,
   VOTE_PATH,
   voteOnProposal,
+  isTerminalProposalStatus,
+  proposalPollingInterval,
+  proposalListPollingInterval,
+  PROPOSAL_POLL_INTERVAL_MS,
   type GovernanceProposal,
 } from "../governance-api"
 
@@ -257,6 +261,47 @@ describe("governance-api", () => {
       await expect(voteOnProposal("prop_101", "for")).rejects.toThrow(
         "Unauthorized signer",
       )
+    })
+  })
+
+  describe("proposal polling after finalization", () => {
+    it("treats only passed/defeated as terminal", () => {
+      expect(isTerminalProposalStatus("passed")).toBe(true)
+      expect(isTerminalProposalStatus("defeated")).toBe(true)
+      expect(isTerminalProposalStatus("active")).toBe(false)
+      expect(isTerminalProposalStatus("draft")).toBe(false)
+      expect(isTerminalProposalStatus(undefined)).toBe(false)
+      expect(isTerminalProposalStatus(null)).toBe(false)
+    })
+
+    it("polls a live proposal and stops once it finalizes", () => {
+      expect(proposalPollingInterval({ status: "active" })).toBe(
+        PROPOSAL_POLL_INTERVAL_MS,
+      )
+      expect(proposalPollingInterval({ status: "draft" })).toBe(
+        PROPOSAL_POLL_INTERVAL_MS,
+      )
+      // false = React Query clears the timer: no background requests.
+      expect(proposalPollingInterval({ status: "passed" })).toBe(false)
+      expect(proposalPollingInterval({ status: "defeated" })).toBe(false)
+      expect(proposalPollingInterval(undefined)).toBe(false)
+    })
+
+    it("polls a list only while some proposal can still change", () => {
+      expect(
+        proposalListPollingInterval([
+          { status: "passed" },
+          { status: "active" },
+        ]),
+      ).toBe(PROPOSAL_POLL_INTERVAL_MS)
+      expect(
+        proposalListPollingInterval([
+          { status: "passed" },
+          { status: "defeated" },
+        ]),
+      ).toBe(false)
+      expect(proposalListPollingInterval([])).toBe(false)
+      expect(proposalListPollingInterval(undefined)).toBe(false)
     })
   })
 })
