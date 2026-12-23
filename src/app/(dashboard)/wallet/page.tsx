@@ -21,6 +21,8 @@ import { useMultiWallet } from "@/hooks/use-multi-wallet"
 import { useUIStore } from "@/stores/ui-store"
 import { copyToClipboard } from "@/lib/clipboard"
 import { useFocusTrap } from "@/hooks/use-focus-trap"
+import { getExplorerTxUrl } from "@/lib/explorer"
+import { STELLAR_NETWORK } from "@/lib/constants"
 
 interface BalanceInfo {
   xlm: string
@@ -35,8 +37,6 @@ interface TransactionItem {
   createdAt: string
   txnHash?: string
 }
-
-const STELLAR_EXPLORER_TX = "https://stellar.expert/explorer/testnet/tx"
 
 export default function WalletPage() {
   const { t, locale } = useTranslate()
@@ -293,7 +293,7 @@ export default function WalletPage() {
                       </span>
                       {tx.txnHash && (
                         <a
-                          href={`${STELLAR_EXPLORER_TX}/${tx.txnHash}`}
+                          href={getExplorerTxUrl(tx.txnHash, STELLAR_NETWORK)}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="text-muted-foreground hover:text-aurora-cyan transition-colors"
