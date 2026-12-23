@@ -44,6 +44,37 @@ function truncate(value: string, max: number): string {
 }
 
 /**
+ * Escape one cell value so it can be placed in a generated Markdown table row
+ * without changing the row's column count.
+ *
+ * Pipes are escaped as `\|` (GitHub-flavoured Markdown) unless already
+ * escaped, and newlines are normalised to `<br>` because a literal newline
+ * would terminate the row. A pipe preceded by an even number of backslashes
+ * is *not* escaped yet (the backslashes escape each other), so it still gets
+ * its own backslash.
+ */
+export function escapeMarkdownTableCell(value: string): string {
+  const singleLine = value.replace(/\r\n|\r|\n/g, "<br>")
+  let out = ""
+  for (let i = 0; i < singleLine.length; i += 1) {
+    const ch = singleLine[i]
+    if (ch !== "|") {
+      out += ch
+      continue
+    }
+    let backslashes = 0
+    for (let j = i - 1; j >= 0 && singleLine[j] === "\\"; j -= 1) backslashes += 1
+    out += backslashes % 2 === 1 ? "|" : "\\|"
+  }
+  return out
+}
+
+/** Build one generated table row: every cell escaped, column count preserved. */
+export function buildMarkdownTableRow(cells: readonly string[]): string {
+  return `| ${cells.map(escapeMarkdownTableCell).join(" | ")} |`
+}
+
+/**
  * Split one Markdown table row into its cells.
  *
  * The header arrives without its surrounding pipes and the body rows with them,
@@ -51,17 +82,73 @@ function truncate(value: string, max: number): string {
  * kept. Interior blank cells are preserved — dropping them would shift every
  * later value one column to the left, so a blank "Auth" cell would be labelled
  * with the next column's name.
+ *
+ * Escaped pipes (`\|`, as produced by `escapeMarkdownTableCell`) and pipes
+ * inside backtick code spans are cell content, not delimiters: splitting on
+ * them would inflate the column count and shift every later value under the
+ * wrong header. An escaped pipe is unescaped to a literal `|` in the cell.
  */
 function splitRow(row: string): string[] {
   const trimmed = row.trim()
-  const withoutOuterPipes = trimmed
-    .replace(/^\|/, "")
-    .replace(/\|$/, "")
-    .trim()
+  if (!trimmed) return []
 
-  if (!withoutOuterPipes) return []
+  const cells: string[] = []
+  let cell = ""
+  let codeTicks = 0
 
-  return withoutOuterPipes.split("|").map((cell) => cell.trim())
+  for (let i = 0; i < trimmed.length; i += 1) {
+    const ch = trimmed[i]
+
+    if (ch === "\\") {
+      let j = i
+      while (j < trimmed.length && trimmed[j] === "\\") j += 1
+      const run = j - i
+      if (trimmed[j] === "|" && run % 2 === 1) {
+        // Odd run: the last backslash escapes the pipe, the rest pair up.
+        cell += "\\".repeat((run - 1) / 2) + "|"
+        i = j
+      } else if (trimmed[j] === "|") {
+        // Even run: backslashes escape each other, pipe stays a delimiter.
+        cell += "\\".repeat(run / 2)
+        i = j - 1
+      } else {
+        cell += "\\".repeat(run)
+        i = j - 1
+      }
+      continue
+    }
+
+    if (ch === "`") {
+      let j = i
+      while (j < trimmed.length && trimmed[j] === "`") j += 1
+      const run = j - i
+      if (codeTicks === 0) codeTicks = run
+      else if (run === codeTicks) codeTicks = 0
+      cell += trimmed.slice(i, j)
+      i = j - 1
+      continue
+    }
+
+    if (ch === "|" && codeTicks === 0) {
+      cells.push(cell)
+      cell = ""
+      continue
+    }
+
+    cell += ch
+  }
+  cells.push(cell)
+
+  if (trimmed.startsWith("|")) cells.shift()
+  // Drop the closing delimiter only when the final pipe is not escaped.
+  if (trimmed.endsWith("|")) {
+    let backslashes = 0
+    for (let j = trimmed.length - 2; j >= 0 && trimmed[j] === "\\"; j -= 1) backslashes += 1
+    if (backslashes % 2 === 0) cells.pop()
+  }
+
+  const result = cells.map((value) => value.trim())
+  return result.length === 1 && result[0] === "" ? [] : result
 }
 
 /**
@@ -94,7 +181,7 @@ export function renderMarkdownTable(
   const headers = splitRow(header)
   const rows = body
     .trim()
-    .split("\n")
+    .split(/\r\n|\r|\n/)
     .map(splitRow)
     .filter((cells) => cells.length > 0)
 
