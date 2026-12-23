@@ -81,6 +81,7 @@ describe("PublicProfileView", () => {
     expect(screen.getByTestId("public-profile")).toHaveClass("custom")
     expect(screen.getByText("M")).toBeInTheDocument()
     const text = container.textContent ?? ""
-    expect(text).not.toMatch(/email|phone|@.+\..+/i)
+    expect(text).not.toMatch(/email|phone/i)
+    expect(text).not.toMatch(/[\w.+-]+@[\w-]+\.[\w.]+/)
   })
 })

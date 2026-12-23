@@ -82,7 +82,11 @@ describe("vote flow", () => {
 
   it("submits the vote, updates the tally and shows the recorded choice", async () => {
     mockedGet.mockResolvedValue({ proposal: proposal() })
-    mockedPost.mockResolvedValue({ proposal: proposal({ votesFor: 401 }) })
+    // The server tally after the vote: refetches must see it, not the stale one.
+    mockedPost.mockImplementation(async () => {
+      mockedGet.mockResolvedValue({ proposal: proposal({ votesFor: 401 }) })
+      return { proposal: proposal({ votesFor: 401 }) }
+    })
     renderPage()
 
     fireEvent.click(await screen.findByTestId("vote-for-button"))
