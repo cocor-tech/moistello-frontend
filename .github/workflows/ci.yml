@@ -42,6 +42,8 @@ jobs:
       # deploy. The same rules run under vitest in src/lib/seo/__tests__.
       - name: Audit SEO metadata on public routes
         run: npm run audit:seo
+      - name: Verify translation completeness
+        run: npm run audit:translations
       # ── i18n untranslated keys audit ───────────────────────────────────────
       # Scans for translation keys referenced in code but absent from locale files,
       # ensuring new keys are not silently un-translated.
