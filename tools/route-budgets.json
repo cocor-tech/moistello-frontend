@@ -1,5 +1,6 @@
 {
   "defaultRouteBudget": 400000,
+  "mainEntryBudget": 250000,
   "totalBudget": 1200000,
   "routes": {
     "/": 350000,

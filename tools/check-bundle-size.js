@@ -70,10 +70,44 @@ function calculateRouteSizes(nextDir) {
   return routeSizes;
 }
 
+function calculateMainEntryChunkSize(nextDir) {
+  const manifestPath = path.join(nextDir, "static", "chunks", "webpack-runtime.js");
+  const appManifestPath = path.join(nextDir, "app-build-manifest.json");
+  const mainCandidates = new Set(["webpack-runtime.js", "main-app.js", "main.js"]);
+
+  if (fs.existsSync(appManifestPath)) {
+    try {
+      const manifest = JSON.parse(fs.readFileSync(appManifestPath, "utf-8"));
+      for (const chunks of Object.values(manifest.pages || {})) {
+        for (const chunk of chunks) {
+          const name = path.basename(chunk);
+          if (name.startsWith("main-app") || name.startsWith("main-") || name.includes("main-entry")) {
+            mainCandidates.add(name);
+          }
+        }
+      }
+    } catch (e) {
+      process.stderr.write(`Warning reading app-build-manifest.json: ${e.message}\n`);
+    }
+  }
+
+  let size = 0;
+  const chunksDir = path.join(nextDir, "static", "chunks");
+  if (!fs.existsSync(manifestPath) && !fs.existsSync(chunksDir)) return 0;
+  for (const name of mainCandidates) {
+    const candidate = path.join(chunksDir, name);
+    if (fs.existsSync(candidate)) size += fs.statSync(candidate).size;
+  }
+  return size;
+}
+
 function checkBundleSize(options = {}) {
   const nextDir = options.nextDir || path.resolve(process.cwd(), ".next");
   const config = options.config || loadBudgets(options.configPath);
   const totalBudget = process.env.JS_BUDGET ? Number(process.env.JS_BUDGET) : (config.totalBudget || 1200000);
+  const mainEntryBudget = process.env.MAIN_ENTRY_BUDGET
+    ? Number(process.env.MAIN_ENTRY_BUDGET)
+    : (config.mainEntryBudget || 250000);
 
   const chunksDir = path.join(nextDir, "static", "chunks");
   if (!fs.existsSync(chunksDir)) {
@@ -118,6 +152,10 @@ function checkBundleSize(options = {}) {
     });
   }
 
+  const mainEntrySize = calculateMainEntryChunkSize(nextDir);
+  const mainEntryPassed = mainEntrySize <= mainEntryBudget;
+  if (!mainEntryPassed) hasRegression = true;
+
   const totalPassed = totalSize <= totalBudget;
   if (!totalPassed) hasRegression = true;
 
@@ -125,6 +163,7 @@ function checkBundleSize(options = {}) {
   process.stdout.write("\n=======================================================\n");
   process.stdout.write("              BUNDLE SIZE BUDGET REPORT                \n");
   process.stdout.write("=======================================================\n");
+  process.stdout.write(`Main Entry Chunk: ${formatBytes(mainEntrySize)} (Budget: ${formatBytes(mainEntryBudget)}) -> ${mainEntryPassed ? "PASS" : "FAIL"}\n`);
   process.stdout.write(`Total JS Size: ${formatBytes(totalSize)} (Budget: ${formatBytes(totalBudget)}) -> ${totalPassed ? "PASS" : "FAIL"}\n\n`);
 
   if (routeResults.length > 0) {
@@ -157,11 +196,11 @@ function checkBundleSize(options = {}) {
 
   if (hasRegression) {
     process.stderr.write("❌ Bundle size budget exceeded! Please check route bundle regressions.\n");
-    return { passed: false, totalSize, routeResults };
+    return { passed: false, totalSize, mainEntrySize, mainEntryPassed, routeResults };
   }
 
   process.stdout.write("✅ All bundle size budgets met successfully.\n");
-  return { passed: true, totalSize, routeResults };
+  return { passed: true, totalSize, mainEntrySize, mainEntryPassed, routeResults };
 }
 
 if (require.main === module) {
@@ -171,4 +210,10 @@ if (require.main === module) {
   }
 }
 
-module.exports = { checkBundleSize, calculateRouteSizes, loadBudgets, formatBytes };
+module.exports = {
+  checkBundleSize,
+  calculateRouteSizes,
+  calculateMainEntryChunkSize,
+  loadBudgets,
+  formatBytes,
+};
