@@ -49,6 +49,7 @@ interface WsProviderProps {
 export function WsProvider({ children }: WsProviderProps) {
   const queryClient = useQueryClient();
   const mountedRef = useRef(true);
+  const hasConnectedRef = useRef(false);
 
   const handleEventRef = useRef<(msg: WebSocketMessage) => void>(() => {});
 
@@ -142,6 +143,17 @@ export function WsProvider({ children }: WsProviderProps) {
       mountedRef.current = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!isConnected) return;
+
+    if (hasConnectedRef.current) {
+      queryClient.invalidateQueries({ queryKey: queryKeys.notifications.all });
+      queryClient.invalidateQueries({ queryKey: ["contributions"] });
+      queryClient.invalidateQueries({ queryKey: ["payouts"] });
+    }
+    hasConnectedRef.current = true;
+  }, [isConnected, queryClient]);
 
   return (
     <WsContext.Provider value={{ isConnected, connectionState, lastMessage }}>

@@ -34,8 +34,9 @@ function createWorker() {
     keys: async () => [...stores.keys()],
     delete: async (name: string) => stores.delete(name),
   }
-  const listeners: Record<string, Listener[]> = {}
+  const listeners: Record<string, Listener> = {}
   const self = {
+    location: { href: ORIGIN },
     addEventListener: (type: string, fn: Listener) => { (listeners[type] ??= []).push(fn) },
     skipWaiting: vi.fn(),
     clients: { claim: vi.fn() },
