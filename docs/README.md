@@ -10,3 +10,7 @@ git mv phase2.md docs/planning/
 git mv phase3.md docs/planning/
 git mv phase4.md docs/planning/
 git mv phase5.md docs/planning/
+
+## i18n
+
+Translation keys are verified in CI. Locale files must be complete and well-formed.
