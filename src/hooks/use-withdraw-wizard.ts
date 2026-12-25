@@ -42,6 +42,7 @@ export function useWithdrawWizard() {
 
   // A quote fetched for different inputs is stale and is never exposed.
   const currentQuote = quote !== null && quoteKey === inputKey ? quote : null
+  const isCurrentQuoteValid = currentQuote !== null
 
   // Fetch wallet balances on mount
   useEffect(() => {
@@ -111,7 +112,7 @@ export function useWithdrawWizard() {
 
   // ── 3. Confirm & submit ──
   const handleConfirm = useCallback(async () => {
-    if (!currentQuote) return
+    if (!isCurrentQuoteValid || !currentQuote) return
     setLoading(true)
     setErrMsg("")
     try {

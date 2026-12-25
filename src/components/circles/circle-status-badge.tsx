@@ -5,8 +5,8 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/cn";
 import type { CircleStatus } from "@/types";
 
-const variantMap: Record<CircleStatus, "success" | "warning" | "info" | "destructive"> = {
-  active: "success",
+const variantMap: Record<CircleStatus, "outline" | "warning" | "info" | "destructive"> = {
+  active: "outline",
   pending: "warning",
   completed: "info",
   cancelled: "destructive",

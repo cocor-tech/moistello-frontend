@@ -42,6 +42,8 @@ jobs:
       # deploy. The same rules run under vitest in src/lib/seo/__tests__.
       - name: Audit SEO metadata on public routes
         run: npm run audit:seo
+      - name: Verify translation completeness
+        run: npm run audit:translations
       # ── i18n untranslated keys audit ───────────────────────────────────────
       # Scans for translation keys referenced in code but absent from locale files,
       # ensuring new keys are not silently un-translated.
@@ -115,6 +117,35 @@ jobs:
         run: node tools/check-bundle-size.js
         env:
           JS_BUDGET: 1200000
+
+  accessibility:
+    name: Accessibility (Axe A11y)
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Start Next.js for A11y
+        run: |
+          nohup npm run start -- -p 8080 &
+          npx wait-on http://localhost:8080
+        env:
+          PORT: 8080
+      - name: Run Playwright Axe tests
+        run: npx playwright test tests/a11y/dashboard-circles.spec.ts
+        env:
+          PLAYWRIGHT_TEST_BASE_URL: http://localhost:8080
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-a11y-report
+          path: playwright-report/
+          retention-days: 7
 
   # E2E tests run on the Playwright config (headless Chromium).
   e2e:
