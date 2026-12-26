@@ -127,13 +127,42 @@ const ISO_CURRENCY_CODE = /^[A-Za-z]{3}$/
  * follow the active language rather than being pinned to `en-US`. Falls back
  * to the {@link DEFAULT_LOCALE}.
  */
+/**
+ * Fraction digits needed so a non-zero amount does not collapse to a
+ * displayed zero (or to the same string as a different tiny amount).
+ *
+ * Stellar's smallest unit is one stroop (1e-7 XLM), so precision is capped
+ * at 7 fraction digits: 1 stroop renders as `0.0000001`, while amounts at
+ * or above the caller's normal precision keep that precision unchanged
+ * (XLM 4, other assets/fiat 2). Amounts smaller than half a unit at the
+ * capped precision still round to zero — see {@link normalizeZero}.
+ */
+function fractionDigitsFor(amount: number, baseDigits: number): number {
+  const abs = Math.abs(amount)
+  if (!Number.isFinite(abs) || abs === 0) return baseDigits
+  const needed = Math.ceil(-Math.log10(abs)) + 1
+  return Math.min(7, Math.max(baseDigits, needed))
+}
+
+/**
+ * Never display negative zero: `-0`, and tiny negatives that round to zero
+ * at the chosen precision, render as plain `0` (`0 XLM`, `$0.00`), not
+ * `-0 XLM` / `-$0.00`.
+ */
+function normalizeZero(amount: number, fractionDigits: number): number {
+  if (amount === 0) return 0
+  return Math.abs(amount) < Math.pow(10, -fractionDigits) / 2 ? 0 : amount
+}
+
 export function formatCurrency(
   amount: number,
   currency: string,
   locale: string = DEFAULT_LOCALE
 ): string {
   if (currency === "XLM") {
-    return `${amount.toLocaleString(locale, { maximumFractionDigits: 4 })} XLM`
+    const digits = fractionDigitsFor(amount, 4)
+    const value = normalizeZero(amount, digits)
+    return `${value.toLocaleString(locale, { maximumFractionDigits: digits })} XLM`
   }
 
   // Non-ISO codes (Stellar assets such as XLM or USDC) cannot go through
@@ -143,14 +172,18 @@ export function formatCurrency(
   // a plain number plus the code, because a token has no fiat quote and a
   // currency symbol would imply one.
   if (!ISO_CURRENCY_CODE.test(currency)) {
-    return `${amount.toLocaleString(locale, { maximumFractionDigits: 2 })} ${currency}`
+    const digits = fractionDigitsFor(amount, 2)
+    const value = normalizeZero(amount, digits)
+    return `${value.toLocaleString(locale, { maximumFractionDigits: digits })} ${currency}`
   }
 
+  const digits = fractionDigitsFor(amount, 2)
   return new Intl.NumberFormat(locale, {
     style: "currency",
     currency,
     currencyDisplay: "symbol",
-  }).format(amount)
+    maximumFractionDigits: digits,
+  }).format(normalizeZero(amount, digits))
 }
 
 /**
