@@ -57,7 +57,7 @@ export function CommandPalette() {
           event.preventDefault();
           move(-1);
           break;
-        case "House":
+        case "Home":
           if (hits.length === 0) return;
           event.preventDefault();
           moveTo(0);
