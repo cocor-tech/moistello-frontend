@@ -18,6 +18,8 @@ import { ButtonLink } from "@/components/ui/button"
 import { Avatar } from "@/components/ui/avatar"
 import { CopyButton } from "@/components/shared/copy-button"
 import { MOCK_PEOPLE } from "../page"
+import { getExplorerAddressUrl } from "@/lib/explorer"
+import { STELLAR_NETWORK } from "@/lib/constants"
 
 export default function PersonProfilePage() {
   const { id } = useParams<{ id: string }>()
@@ -62,7 +64,7 @@ export default function PersonProfilePage() {
               <div className="flex items-center gap-2 mt-2">
                 <CopyButton text={person.walletAddress} label={person.walletAddress} />
                 <a
-                  href={`https://stellar.expert/explorer/testnet/account/${person.walletAddress}`}
+                  href={getExplorerAddressUrl(person.walletAddress, STELLAR_NETWORK)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-muted-foreground hover:text-aurora-cyan transition-colors"

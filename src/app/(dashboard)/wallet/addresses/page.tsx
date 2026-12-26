@@ -12,6 +12,8 @@ import { get } from "@/lib/api-client"
 import { useUIStore } from "@/stores/ui-store"
 import { formatAddress } from "@/lib/formatters"
 import { copyToClipboard } from "@/lib/clipboard"
+import { getExplorerAddressUrl } from "@/lib/explorer"
+import { STELLAR_NETWORK } from "@/lib/constants"
 
 interface StoredWallet {
   id: string
@@ -154,7 +156,7 @@ export default function AddressesPage() {
                   <button type="button" onClick={() => copyAddr(autoWallet.publicKey)} className="text-muted-foreground hover:text-foreground transition-colors" aria-label="Copy primary wallet public key">
                     {copiedKey === autoWallet.publicKey ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
                   </button>
-                  <a href={`https://stellar.expert/explorer/testnet/account/${autoWallet.publicKey}`} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-aurora-cyan transition-colors" aria-label="Open primary wallet in Stellar Explorer">
+                  <a href={getExplorerAddressUrl(autoWallet.publicKey, STELLAR_NETWORK)} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-aurora-cyan transition-colors" aria-label="Open primary wallet in Stellar Explorer">
                     <ExternalLink className="h-3.5 w-3.5" />
                   </a>
                 </div>
