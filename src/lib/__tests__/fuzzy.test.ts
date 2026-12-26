@@ -102,3 +102,28 @@ describe("fuzzyRank", () => {
     expect(ranked[0].indices).toEqual([0, 1, 2]);
   });
 });
+
+describe("accent-insensitive ranking (#1047)", () => {
+  it("matches ASCII queries against accented names with original indices", () => {
+    const result = fuzzyMatch("jose", "José Alvarez");
+    expect(result).not.toBeNull();
+    expect(result?.indices).toEqual([0, 1, 2, 3]);
+  });
+
+  it("matches accented queries against ASCII names and decomposed input", () => {
+    expect(fuzzyMatch("josé", "Jose Alvarez")).not.toBeNull();
+    expect(fuzzyMatch("zoe", "Zoë")).not.toBeNull();
+  });
+
+  it("ranks the exact accented name above a longer prefix match", () => {
+    const items = [{ label: "Josephine" }, { label: "José" }, { label: "Circles" }];
+    const ranked = fuzzyRank("jose", items, (item) => item.label);
+    expect(ranked[0].item.label).toBe("José");
+  });
+
+  it("folds letters without an NFD decomposition", () => {
+    expect(fuzzyMatch("strasse", "Straße")?.indices).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(fuzzyMatch("soren", "Søren")).not.toBeNull();
+    expect(fuzzyMatch("jose", "Wallet")).toBeNull();
+  });
+});
