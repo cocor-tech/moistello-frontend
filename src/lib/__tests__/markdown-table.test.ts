@@ -123,3 +123,40 @@ describe("renderMarkdownTable", () => {
     expect(clean).not.toMatch(/script|alert/i);
   });
 });
+
+describe("pipe escaping in generated tables (#1045)", () => {
+  it("escapes pipes and normalises newlines in a cell", async () => {
+    const { escapeMarkdownTableCell, buildMarkdownTableRow } = await import(
+      "../markdown-table"
+    );
+    expect(escapeMarkdownTableCell("a|b")).toBe("a\\|b");
+    expect(escapeMarkdownTableCell("a\\|b")).toBe("a\\|b");
+    expect(escapeMarkdownTableCell("a\r\nb\nc\rd")).toBe("a<br>b<br>c<br>d");
+    expect(buildMarkdownTableRow(["a|b", "c\nd", "e"])).toBe(
+      "| a\\|b | c<br>d | e |"
+    );
+  });
+
+  it("keeps the column count when a cell contains an escaped pipe", () => {
+    const html = renderMarkdownTable(HEADER, "/api | GET \\| POST | session");
+    expect(html.match(/<td /g) ?? []).toHaveLength(3);
+    expect(html).toContain("GET | POST");
+    expect(html).toContain('data-label="Auth"');
+  });
+
+  it("does not split on pipes inside code spans", () => {
+    const html = renderMarkdownTable("A | B", "`x|y` | z");
+    expect(html.match(/<td /g) ?? []).toHaveLength(2);
+    expect(html).toContain("`x|y`");
+  });
+
+  it("round-trips a generated row and handles CRLF body rows", async () => {
+    const { buildMarkdownTableRow } = await import("../markdown-table");
+    const row = buildMarkdownTableRow(["x|y", "line1\nline2", "plain"]);
+    const html = renderMarkdownTable("A | B | C", `${row}\r\n1 | 2 | 3`);
+    expect(html.match(/<td /g) ?? []).toHaveLength(6);
+    expect(html).toContain("x|y");
+    expect(html).toContain("line1<br>line2");
+    expect(html).not.toContain("\r");
+  });
+});
