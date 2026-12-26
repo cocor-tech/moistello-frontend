@@ -90,6 +90,18 @@ describe("CommandPalette (#622)", () => {
     expect(screen.getAllByRole("option")).toHaveLength(1)
   })
 
+  it("executes the selected command via keyboard selection (Enter key)", () => {
+    setOpen(true)
+    render(<CommandPalette />)
+
+    const combobox = screen.getByRole("combobox")
+    fireEvent.keyDown(combobox, { key: "ArrowDown" })
+    fireEvent.keyDown(combobox, { key: "Enter" })
+
+    expect(mocks.runCommand).toHaveBeenCalledWith(mocks.commands[1])
+    expect(useUIStore.getState().commandPaletteOpen).toBe(false)
+  })
+
   it("moves the active descendant with the arrow keys and clamps at the ends", () => {
     setOpen(true)
     render(<CommandPalette />)
@@ -145,5 +157,17 @@ describe("CommandPalette (#622)", () => {
 
     fireEvent.keyDown(document, { key: "k", ctrlKey: true })
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+  })
+
+  it("displays an empty state when no commands match the search query", () => {
+    setOpen(true)
+    render(<CommandPalette />)
+
+    fireEvent.change(screen.getByRole("combobox"), {
+      target: { value: "nonexistentcommand" },
+    })
+
+    expect(screen.getByText(/no results found/i)).toBeInTheDocument()
+    expect(screen.queryByRole("option")).not.toBeInTheDocument()
   })
 })

@@ -9,6 +9,11 @@ import { EmptyState } from "@/components/shared/empty-state"
 import { ButtonLink } from "@/components/ui/button"
 import { cn } from "@/lib/cn"
 import { formatCurrency } from "@/lib/formatters"
+import { useWindowedList } from "@/hooks/use-windowed-list"
+
+/** Rows are a fixed height when windowed so offsets can be computed, not measured. */
+const ACTIVITY_ROW_HEIGHT = 84
+const ACTIVITY_VIEWPORT_HEIGHT = 672
 
 type ActivityType = "all" | "member" | "contribution" | "payout" | "round" | "settings"
 
@@ -101,6 +106,14 @@ export default function ActivityPage() {
 
   const filtered = typeFilter === "all" ? activities : activities.filter((a) => a.type === typeFilter)
 
+  // Windowing keeps the DOM small for busy circles; short feeds render fully.
+  const { enabled: isWindowed, setViewport, onScroll, start, end, padTop, padBottom } = useWindowedList({
+    count: filtered.length,
+    rowHeight: ACTIVITY_ROW_HEIGHT,
+    viewportHeight: ACTIVITY_VIEWPORT_HEIGHT,
+  })
+  const visible = isWindowed ? filtered.slice(start, end) : filtered
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -137,23 +150,38 @@ export default function ActivityPage() {
       {filtered.length === 0 ? (
         <EmptyState icon={<Inbox className="h-6 w-6" />} title="No activity yet" description="Activity will appear as members join and contributions are made." />
       ) : (
-        <div className="relative">
-          <div className="absolute left-[19px] top-0 bottom-0 w-px bg-border" />
-          <div className="space-y-1">
-            {filtered.map((event) => (
-              <div key={event.id} className="relative flex items-start gap-4 py-2 group">
-                <div className={cn("relative z-10 flex h-9 w-9 shrink-0 items-center justify-center rounded-full", activityColors[event.type])}>
-                  {activityIcons[event.type]}
+        <div
+          ref={isWindowed ? setViewport : undefined}
+          onScroll={isWindowed ? onScroll : undefined}
+          data-testid="activity-window"
+          className={isWindowed ? "overflow-y-auto" : undefined}
+          style={isWindowed ? { maxHeight: ACTIVITY_VIEWPORT_HEIGHT } : undefined}
+        >
+          <div className="relative">
+            <div className="absolute left-[19px] top-0 bottom-0 w-px bg-border" />
+            {isWindowed && <div style={{ height: padTop }} aria-hidden="true" />}
+            <div className={isWindowed ? undefined : "space-y-1"}>
+              {visible.map((event) => (
+                <div
+                  key={event.id}
+                  data-testid="activity-row"
+                  className={cn("relative flex items-start gap-4 py-2 group", isWindowed && "overflow-hidden")}
+                  style={isWindowed ? { height: ACTIVITY_ROW_HEIGHT } : undefined}
+                >
+                  <div className={cn("relative z-10 flex h-9 w-9 shrink-0 items-center justify-center rounded-full", activityColors[event.type])}>
+                    {activityIcons[event.type]}
+                  </div>
+                  <div className="flex-1 min-w-0 py-1">
+                    <p className={cn("text-sm text-foreground dark:text-white", isWindowed && "truncate")}>{event.description}</p>
+                    {event.amount != null && (
+                      <p className="text-xs gradient-text font-bold mt-0.5">{formatCurrency(event.amount, event.currency ?? "USDC")}</p>
+                    )}
+                    <p className="text-2xs text-muted-foreground mt-0.5">{new Date(event.timestamp).toLocaleDateString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</p>
+                  </div>
                 </div>
-                <div className="flex-1 min-w-0 py-1">
-                  <p className="text-sm text-foreground dark:text-white">{event.description}</p>
-                  {event.amount != null && (
-                    <p className="text-xs gradient-text font-bold mt-0.5">{formatCurrency(event.amount, event.currency ?? "USDC")}</p>
-                  )}
-                  <p className="text-2xs text-muted-foreground mt-0.5">{new Date(event.timestamp).toLocaleDateString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</p>
-                </div>
-              </div>
-            ))}
+              ))}
+            </div>
+            {isWindowed && <div style={{ height: padBottom }} aria-hidden="true" />}
           </div>
         </div>
       )}
