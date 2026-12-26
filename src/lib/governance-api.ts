@@ -3,6 +3,57 @@ import { get, post } from "@/lib/api-client"
 export type ProposalStatus = "active" | "passed" | "defeated" | "draft" | "all"
 
 /**
+ * Statuses after which a proposal can no longer change. Polling one of these
+ * only burns background requests, so callers must stop (and clear any active
+ * timer) as soon as a proposal reaches one. `draft` is deliberately not
+ * terminal: a draft can still become `active`.
+ */
+export const TERMINAL_PROPOSAL_STATUSES: ReadonlySet<ProposalStatus> = new Set([
+  "passed",
+  "defeated",
+])
+
+export function isTerminalProposalStatus(
+  status: ProposalStatus | string | null | undefined,
+): boolean {
+  return status != null && TERMINAL_PROPOSAL_STATUSES.has(status as ProposalStatus)
+}
+
+/** How often a non-terminal proposal is re-polled. */
+export const PROPOSAL_POLL_INTERVAL_MS = 30_000
+
+/**
+ * React Query `refetchInterval` for a single proposal: poll while it can
+ * still change, `false` (no timer at all) once it is finalized — and also
+ * before the first response, when there is nothing to finalize yet the
+ * initial fetch is already in flight. Unknown statuses keep polling rather
+ * than silently freezing the UI on a status this client does not know.
+ */
+export function proposalPollingInterval(
+  proposal: Pick<GovernanceProposal, "status"> | null | undefined,
+): number | false {
+  if (!proposal) return false
+  return isTerminalProposalStatus(proposal.status)
+    ? false
+    : PROPOSAL_POLL_INTERVAL_MS
+}
+
+/**
+ * Same rule for a proposal list: keep polling while any listed proposal can
+ * still change; stop once every one is terminal. An empty list does not
+ * poll — there is nothing whose finalization could be missed, and the
+ * query's normal stale/refetch behaviour still applies on remount/focus.
+ */
+export function proposalListPollingInterval(
+  proposals: readonly Pick<GovernanceProposal, "status">[] | null | undefined,
+): number | false {
+  if (!proposals || proposals.length === 0) return false
+  return proposals.some((p) => !isTerminalProposalStatus(p.status))
+    ? PROPOSAL_POLL_INTERVAL_MS
+    : false
+}
+
+/**
  * Minimum total votes (For + Against + Abstain) for a proposal to reach quorum.
  *
  * Sourced from the on-chain governance contract; surfaced in the UI so voters

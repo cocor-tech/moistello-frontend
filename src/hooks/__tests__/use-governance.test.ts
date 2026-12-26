@@ -1,5 +1,5 @@
-import { renderHook, waitFor } from "@testing-library/react"
-import { describe, expect, it, vi } from "vitest"
+import { act, renderHook, waitFor } from "@testing-library/react"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { get, post } from "@/lib/api-client"
 import {
   useGovernanceProposals,
@@ -56,5 +56,67 @@ describe("useVoteOnProposal", () => {
     expect(mockedPost).toHaveBeenCalledWith("/governance/proposals/p1/votes", {
       support: "for",
     })
+  })
+})
+
+
+describe("proposal polling after finalization", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it("issues no background requests once a proposal is terminal", async () => {
+    vi.useFakeTimers()
+    mockedGet.mockResolvedValue({ proposal: { id: "p1", status: "passed" } })
+    const { QueryWrapper } = createQueryWrapper()
+    const { result, unmount } = renderHook(() => useGovernanceProposal("p1"), {
+      wrapper: QueryWrapper,
+    })
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0)
+    })
+    expect(result.current.isSuccess).toBe(true)
+    expect(mockedGet).toHaveBeenCalledTimes(1)
+
+    // Several poll intervals pass with no further request.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5 * 60_000)
+    })
+    expect(mockedGet).toHaveBeenCalledTimes(1)
+    unmount()
+  })
+
+  it("polls while active, then stops after finalization", async () => {
+    vi.useFakeTimers()
+    mockedGet
+      .mockResolvedValueOnce({ proposal: { id: "p1", status: "active" } })
+      .mockResolvedValue({ proposal: { id: "p1", status: "defeated" } })
+    const { QueryWrapper } = createQueryWrapper()
+    const { result, unmount } = renderHook(() => useGovernanceProposal("p1"), {
+      wrapper: QueryWrapper,
+    })
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0)
+    })
+    expect(result.current.data).toEqual({ id: "p1", status: "active" })
+    expect(mockedGet).toHaveBeenCalledTimes(1)
+
+    // One poll interval later it refetches and learns it finalized.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(31_000)
+    })
+    expect(mockedGet).toHaveBeenCalledTimes(2)
+    expect(result.current.data).toEqual({ id: "p1", status: "defeated" })
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5 * 60_000)
+    })
+    expect(mockedGet).toHaveBeenCalledTimes(2)
+    unmount()
   })
 })

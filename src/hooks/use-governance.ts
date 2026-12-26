@@ -12,6 +12,8 @@ import {
   type ProposalStatus,
   type GovernanceProposal,
   type VoteChoice,
+  proposalListPollingInterval,
+  proposalPollingInterval,
   getGovernanceDelegations,
   delegateVotingPower,
   revokeDelegation,
@@ -26,6 +28,10 @@ export function useGovernanceProposals(status: ProposalStatus) {
     queryKey: queryKeys.governance.list({ status }),
     queryFn: () => listProposals(status),
     staleTime: 30_000,
+    // Poll only while a listed proposal can still change. Returning false
+    // clears React Query's refetch timer, so a list whose proposals are
+    // all finalized issues no further background requests.
+    refetchInterval: (query) => proposalListPollingInterval(query.state.data),
   });
 }
 
@@ -35,6 +41,9 @@ export function useGovernanceProposal(id: string) {
     queryFn: () => getProposal(id),
     enabled: !!id,
     staleTime: 30_000,
+    // Stop polling (and clear the active timer) once the proposal reaches
+    // a terminal status such as passed/defeated.
+    refetchInterval: (query) => proposalPollingInterval(query.state.data),
   });
 }
 
