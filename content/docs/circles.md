@@ -11,13 +11,13 @@ A deep dive into how savings circles (ROSCAs) work on Moistello.
 
 Every circle goes through these stages:
 
-| Stage | Description |
-|---|---|
-| **Pending** | Circle created, waiting for members to join |
-| **Active** | All members joined, contributions and payouts in progress |
-| **Completed** | All members received their payout, circle archived |
-| **Cancelled** | Circle cancelled before starting (organizer only) |
-| **Disputed** | A dispute has been raised, under review |
+| Stage | UI Label | Contract State | Description for Users & Funds | Available Actions |
+|---|---|---|---|---|
+| **Pending** | `Pending` / `Recruiting` | `Pending` | Circle has been created by the organizer and is waiting for members to join. Funds are not locked yet; members can join or leave freely. | • Join Circle<br>• Invite Members<br>• Cancel Circle (Organizer) |
+| **Active** | `Active` / `In Progress` | `Active` | All slots are filled and contributions/payouts are underway. Funds are securely locked in the Soroban smart contract escrow per cycle. | • Contribute USDC<br>• Claim Payout<br>• View Round Schedule |
+| **Completed** | `Completed` / `Finished` | `Completed` | All scheduled rounds have finished and every member has received their payout. The circle is successfully concluded and archived. | • Export History<br>• View Analytics |
+| **Cancelled** | `Cancelled` | `Cancelled` | The circle was cancelled by the organizer before starting. Any deposited funds are fully unlocked and returned. | • View Archive |
+| **Disputed** | `Disputed` / `Under Review` | `Disputed` | A dispute or missed contribution rule violation has been raised. Funds are temporarily frozen in contract escrow pending governance review. | • View Dispute Details<br>• Participate in Governance Vote |
 
 ## Circle Types
 

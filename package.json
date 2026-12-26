@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit",
     "audit:seo": "node scripts/audit-seo-routes.mjs",
     "audit:i18n": "node scripts/check-i18n-keys.mjs",
+    "audit:translations": "node scripts/verify-translations.mjs",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "test:e2e:critical": "playwright test tests/e2e/registration.spec.ts tests/e2e/passkey-login.spec.ts tests/e2e/circle-creation.spec.ts tests/e2e/contributions.spec.ts tests/e2e/payout-claim.spec.ts tests/e2e/dispute-resolution.spec.ts",
