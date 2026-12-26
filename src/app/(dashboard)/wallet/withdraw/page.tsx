@@ -121,7 +121,7 @@ export default function WithdrawPage() {
         />
       )}
 
-      {wizard.step === "otp" && (
+      {wizard.step === "otp" && wizard.quote && (
         <OtpStep
           otp={wizard.otp}
           loading={wizard.loading}
