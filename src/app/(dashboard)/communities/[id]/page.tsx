@@ -19,6 +19,7 @@ import { useCommunity, useCommunityActivity, useCommunityAnnouncements, useCommu
 import { useUIStore } from "@/stores/ui-store"
 import { cn } from "@/lib/cn"
 import { formatDate } from "@/lib/formatters"
+import { CommunityActivityList } from "./community-activity-list"
 import { Routes } from "@/lib/constants"
 import { copyToClipboard } from "@/lib/clipboard"
 
@@ -326,22 +327,7 @@ export default function CommunityDetailPage() {
               {activity.length === 0 ? (
                 <p className="text-sm text-muted-foreground italic">No recent activity.</p>
               ) : (
-                <div className="space-y-3">
-                  {activity.map((event) => (
-                    <div key={event.id} className="flex items-start gap-3 text-sm">
-                      <div className="flex h-6 w-6 items-center justify-center rounded-full bg-aurora-violet/10 text-aurora-violet mt-0.5 shrink-0">
-                        <TrendingUp className="h-3 w-3" />
-                      </div>
-                      <div>
-                        <p className="text-foreground">
-                          <span className="font-medium">{event.metadata?.actorName ?? "Someone"}</span>{" "}
-                          {getEventLabel(event)}
-                        </p>
-                        <p className="text-xs text-muted-foreground">{formatDate(event.createdAt)}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                <CommunityActivityList events={activity} getLabel={getEventLabel} />
               )}
             </div>
 
