@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { copyToClipboard } from "@/lib/clipboard";
+import { copyToClipboard, copyToClipboardWithFallback, MANUAL_COPY_MESSAGE } from "@/lib/clipboard";
 
 describe("copyToClipboard", () => {
   const originalClipboard = navigator.clipboard;
@@ -75,5 +75,51 @@ describe("copyToClipboard", () => {
 
     const result = await copyToClipboard("failed text");
     expect(result).toBe(false);
+  });
+
+  it("surfaces a manual-copy fallback when permission is denied and execCommand returns false (issue #1044)", async () => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: vi.fn().mockRejectedValue(new Error("Permission denied")) },
+      configurable: true,
+      writable: true,
+    });
+    document.execCommand = vi.fn().mockReturnValue(false);
+
+    const result = await copyToClipboardWithFallback("secret-address");
+    expect(result.ok).toBe(false);
+    expect(result.method).toBe("manual");
+    expect(result.message).toBe(MANUAL_COPY_MESSAGE);
+    expect(result.message).toMatch(/manually/i);
+    // The UI gets the exact text back so it can render it for manual selection.
+    expect(result.manualText).toBe("secret-address");
+    expect(document.querySelector("textarea")).toBeNull();
+  });
+
+  it("reports the execCommand method when permission denial is recovered by the fallback", async () => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: vi.fn().mockRejectedValue(new Error("Permission denied")) },
+      configurable: true,
+      writable: true,
+    });
+    document.execCommand = vi.fn().mockReturnValue(true);
+
+    const result = await copyToClipboardWithFallback("hello");
+    expect(result).toMatchObject({ ok: true, method: "execCommand" });
+    expect(result.manualText).toBeUndefined();
+  });
+
+  it("cleans up the fallback textarea even when execCommand throws", async () => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: undefined,
+      configurable: true,
+      writable: true,
+    });
+    document.execCommand = vi.fn().mockImplementation(() => {
+      throw new Error("execCommand failed");
+    });
+
+    const result = await copyToClipboardWithFallback("hello");
+    expect(result).toMatchObject({ ok: false, method: "manual", manualText: "hello" });
+    expect(document.querySelector("textarea")).toBeNull();
   });
 });
