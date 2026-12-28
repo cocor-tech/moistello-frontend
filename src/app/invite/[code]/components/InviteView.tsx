@@ -6,10 +6,12 @@ import { AlertCircle, CheckCircle2, Clock, Loader2, Users } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useUIStore } from "@/stores/ui-store"
 import {
+  computeClockSkewMs,
   describeInviteProblem,
   formatTimeRemaining,
   inviteStatus,
   msUntilExpiry,
+  skewedNow,
   type InviteStatus,
 } from "@/lib/invite-expiry"
 
@@ -18,13 +20,21 @@ interface InvitePreview {
   circleId: string
   circleName?: string
   expiresAt?: string | null
+  serverNow?: string | null
+  serverTime?: string | null
   useCount: number
   maxUses: number
 }
 
 type State =
   | { phase: "loading" }
-  | { phase: "ready"; invite: InvitePreview; status: InviteStatus; msRemaining: number }
+  | {
+      phase: "ready"
+      invite: InvitePreview
+      status: InviteStatus
+      msRemaining: number
+      clockSkewMs: number
+    }
   | { phase: "unavailable"; status: InviteStatus }
 
 export function InviteView() {
@@ -55,12 +65,24 @@ export function InviteView() {
           return
         }
 
-        const status = inviteStatus(invite)
+        const serverTimestamp =
+          (res && typeof res === "object" && "serverNow" in res
+            ? (res as { serverNow?: string | null }).serverNow
+            : undefined) ??
+          (res && typeof res === "object" && "serverTime" in res
+            ? (res as { serverTime?: string | null }).serverTime
+            : undefined) ??
+          invite.serverNow ??
+          invite.serverTime
+        const clockSkewMs = computeClockSkewMs(serverTimestamp)
+        const now = skewedNow(clockSkewMs)
+        const status = inviteStatus(invite, now)
         setState({
           phase: "ready",
           invite,
           status,
-          msRemaining: msUntilExpiry(invite.expiresAt ?? null),
+          msRemaining: msUntilExpiry(invite.expiresAt ?? null, now),
+          clockSkewMs,
         })
       } catch {
         if (!cancelled) setState({ phase: "unavailable", status: "expired" })
@@ -78,11 +100,15 @@ export function InviteView() {
   useEffect(() => {
     if (readyStatus !== "active") return
     const id = setInterval(() => {
-      setState((prev) =>
-        prev.phase === "ready"
-          ? { ...prev, msRemaining: msUntilExpiry(prev.invite.expiresAt ?? null) }
-          : prev,
-      )
+      setState((prev) => {
+        if (prev.phase !== "ready") return prev
+        const now = skewedNow(prev.clockSkewMs)
+        return {
+          ...prev,
+          status: inviteStatus(prev.invite, now),
+          msRemaining: msUntilExpiry(prev.invite.expiresAt ?? null, now),
+        }
+      })
     }, 1_000)
     return () => clearInterval(id)
   }, [readyStatus])

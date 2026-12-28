@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest"
 import {
+  computeClockSkewMs,
   describeInviteProblem,
   formatTimeRemaining,
   inviteStatus,
   isInviteExhausted,
   isInviteExpired,
   msUntilExpiry,
+  skewedNow,
 } from "../invite-expiry"
 
 const NOW = new Date("2026-01-15T12:00:00.000Z").getTime()
@@ -123,5 +125,22 @@ describe("describeInviteProblem", () => {
 
   it("tells an expired recipient to request a new link", () => {
     expect(describeInviteProblem("expired")).toMatch(/new one/i)
+  })
+})
+
+describe("clock skew adjustment", () => {
+  it("computes positive skew when client clock lags behind server clock", () => {
+    const clientNow = NOW - 2 * HOUR
+    const skew = computeClockSkewMs("2026-01-15T12:00:00.000Z", clientNow)
+    expect(skew).toBe(2 * HOUR)
+    expect(isInviteExpired("2026-01-15T11:30:00.000Z", skewedNow(skew, clientNow))).toBe(true)
+    expect(msUntilExpiry("2026-01-15T13:00:00.000Z", skewedNow(skew, clientNow))).toBe(HOUR)
+  })
+
+  it("returns 0 skew when server timestamp is missing or invalid", () => {
+    expect(computeClockSkewMs(undefined, NOW)).toBe(0)
+    expect(computeClockSkewMs(null, NOW)).toBe(0)
+    expect(computeClockSkewMs("invalid", NOW)).toBe(0)
+    expect(skewedNow(Number.NaN, NOW)).toBe(NOW)
   })
 })

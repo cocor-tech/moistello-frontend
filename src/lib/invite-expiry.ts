@@ -8,6 +8,27 @@
  * defaults to *expired* when it cannot tell.
  */
 
+/**
+ * Compute `serverNow - clientNow` in milliseconds so countdowns and expiry checks
+ * stay anchored to the server clock even when the client clock is skewed.
+ * Returns 0 when `serverNow` is missing or unparseable.
+ */
+export function computeClockSkewMs(
+  serverNow?: string | number | null,
+  clientNow: number = Date.now(),
+): number {
+  if (serverNow === undefined || serverNow === null || serverNow === "") return 0
+  const serverMs = typeof serverNow === "number" ? serverNow : new Date(serverNow).getTime()
+  if (!Number.isFinite(serverMs)) return 0
+  return serverMs - clientNow
+}
+
+/** Current timestamp adjusted by a previously captured server clock offset. */
+export function skewedNow(clockSkewMs: number = 0, clientNow: number = Date.now()): number {
+  if (!Number.isFinite(clockSkewMs)) return clientNow
+  return clientNow + clockSkewMs
+}
+
 /** Milliseconds remaining until `expiresAt`, floored at 0. */
 export function msUntilExpiry(expiresAt: string | null, now: number = Date.now()): number {
   if (!expiresAt) return 0
