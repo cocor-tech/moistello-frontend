@@ -66,9 +66,12 @@ export const metadata: Metadata = {
     images: [OG_IMAGE.url],
   },
   icons: {
-    icon: "/favicon.ico",
+    icon: [
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/favicon.ico", sizes: "48x48", type: "image/x-icon" },
+    ],
     shortcut: "/favicon.ico",
-    apple: "/favicon.ico",
+    apple: "/apple-touch-icon.png",
   },
 }
 
@@ -91,14 +94,14 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
   // Minted by middleware for this request. Every inline script below must
   // carry it or the Content-Security-Policy will refuse to execute it.
-  const requestHeaders = headers()
+  const requestHeaders = await headers()
   const nonce = requestHeaders.get("x-nonce") ?? undefined
   const csrfToken = requestHeaders.get("x-csrf-token") ?? undefined
   

@@ -183,6 +183,16 @@ const nextConfig = {
       },
     ],
   },
+  async redirects() {
+    return [
+      {
+        source: "/",
+        destination: "/maintenance",
+        permanent: false,
+      },
+    ]
+  },
+
   async headers() {
     return [
       {
