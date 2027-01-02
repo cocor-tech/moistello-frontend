@@ -17,7 +17,7 @@ before it merges.
 
 Only `en` and `fr` are hand-maintained source dictionaries
 (`src/lib/locale/en.json` and `src/lib/locale/fr.json`). The other locale
-codes offered under `public/locale/` are generated/incomplete copies: they
+codes offered under `public/locale/` are pre-filled incomplete copies: they
 currently hold far fewer keys than `en`, and a key they lack (and that is
 not in `EN_SEED`) renders as the raw key string. Do not claim a new string
 is "translated into all supported languages" — the honest claim is

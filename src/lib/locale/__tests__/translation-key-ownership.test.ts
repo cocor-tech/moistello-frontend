@@ -69,8 +69,10 @@ describe("translation key ownership doc", () => {
   it("fails the existence check for a path that is not in the repo", () => {
     // Negative control: the binding above must be able to say no, or it
     // would keep passing after a documented file is moved or deleted.
-    expect(fs.existsSync(path.join(process.cwd(), "src/lib/locale/de.json"))).toBe(false)
-    expect(doc).not.toContain("src/lib/locale/de.json")
+    // Use an impossible sentinel name, not a real locale code: adding a
+    // hand-maintained de.json later must not break this control.
+    expect(fs.existsSync(path.join(process.cwd(), "src/lib/locale/__not_a_locale__.json"))).toBe(false)
+    expect(doc).not.toContain("src/lib/locale/__not_a_locale__.json")
   })
 })
 
